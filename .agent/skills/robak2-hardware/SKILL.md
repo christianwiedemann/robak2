@@ -40,7 +40,46 @@ Battery (7.4V-12.6V LiPo)
 ## Quick Reference for Firmware Development
 
 - **Target chip**: `esp32c3`
-- **PWM peripheral**: LEDC (no MCPWM on ESP32-C3)
+- **PWM peripheral**: LEDC (no MCPWM on ESP32-C3) — use `duty_u16()` not `duty_ns()`
 - **ESC signal**: 50Hz PWM, 1000µs (full reverse) → 1500µs (neutral) → 2000µs (full forward)
-- **ESC signal GPIO**: Use any servo port S1-S4 on receiver shield
-- **Steering servo GPIO**: Use another servo port S1-S4
+- **ESC signal GPIO**: **GPIO3 (S1)** on receiver shield
+- **Steering servo GPIO**: **GPIO2 (S2)** on receiver shield
+
+## Receiver Shield Servo Port Pinout (S1–S4, 3-pin SH1.0)
+
+| Pin | Label | Voltage | Wire Color (typical) |
+|:---|:---|:---|:---|
+| 1 | Signal | 3.3V logic | Yellow / White |
+| 2 | VCC | **5V** (onboard regulator from battery) | Red |
+| 3 | GND | 0V | Brown / Black |
+
+> [!IMPORTANT]
+> The receiver shield has a **built-in 5V regulator** — servo ports provide **5V power** directly.
+> Standard hobby servos (4.8–6V) can be plugged directly into S1–S4 without external power.
+
+## Confirmed GPIO Assignments (Receiver Shield XA004)
+
+| Port | GPIO | Our use | Factory label |
+|:---|:---|:---|:---|
+| S1 | GPIO3 | ESC PWM signal | SERVO_CHANNEL1 |
+| S2 | GPIO2 | Steering servo | SERVO_CHANNEL2 |
+| S3 | GPIO1 | (unused) | SERVO_CHANNEL3 |
+| S4 | GPIO0 | (unused) | SERVO_CHANNEL4 |
+
+## Transmitter Shield ADC Pins (Confirmed Working)
+
+| GPIO | Label | Physical control | Used for |
+|:---|:---|:---|:---|
+| GPIO4 | R2 | Joystick — axis 1 | Steering |
+| GPIO5 | R3 | Joystick — axis 2 | Throttle |
+
+## Board MAC Addresses
+
+| Board | Role | MAC Address | LED Color |
+|:---|:---|:---|:---|
+| CyberBrick #1 (Transmitter shield) | TX / Remote Control | `9C:13:9E:4A:91:30` | 🟢 Green |
+| CyberBrick #2 (Receiver shield) | RX / Car | `9C:13:9E:4A:61:14` | 🔵 Blue |
+
+> [!NOTE]
+> MAC addresses are stored in `micropython/app/config.py` as `TX_MAC` and `RX_MAC`.
+> Each board auto-selects the correct peer MAC based on GPIO10 (HIGH = TX, LOW = RX).
