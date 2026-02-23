@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robak2 RC Emulator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0a0a0f;
+      color: #e0e0e0;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header Bar ──────────────────────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: linear-gradient(135deg, #12121a, #1a1a2e);
+      border-bottom: 1px solid #2a2a3e;
+      z-index: 10;
+    }
+
+    .header h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #8be9fd;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .connect-btn {
+      padding: 8px 20px;
+      border: 1px solid #50fa7b;
+      background: transparent;
+      color: #50fa7b;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .connect-btn:hover {
+      background: #50fa7b;
+      color: #0a0a0f;
+    }
+
+    .connect-btn.connected {
+      border-color: #ff5555;
+      color: #ff5555;
+    }
+
+    .connect-btn.connected:hover {
+      background: #ff5555;
+      color: #0a0a0f;
+    }
+
+    /* ── Canvas ──────────────────────────────────────────────────────────── */
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Telemetry Overlay ───────────────────────────────────────────────── */
+    .telemetry {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(10, 10, 15, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid #2a2a3e;
+      border-radius: 10px;
+      padding: 16px 20px;
+      min-width: 200px;
+    }
+
+    .telemetry .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .telemetry .row:last-child {
+      margin-bottom: 0;
+    }
+
+    .telemetry .label {
+      font-size: 11px;
+      color: #6272a4;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .telemetry .value {
+      font-size: 18px;
+      font-weight: 700;
+      color: #f8f8f2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry .value.esc {
+      color: #ffb86c;
+    }
+
+    .telemetry .value.servo {
+      color: #bd93f9;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff5555;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .status-dot.on {
+      background: #50fa7b;
+      box-shadow: 0 0 8px #50fa7b88;
+    }
+
+    /* ── Steering / Throttle Bars ────────────────────────────────────────── */
+    .bars {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 24px;
+      background: rgba(10, 10, 15, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid #2a2a3e;
+      border-radius: 10px;
+      padding: 16px 24px;
+    }
+
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bar-label {
+      font-size: 10px;
+      color: #6272a4;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .bar-track {
+      width: 160px;
+      height: 8px;
+      background: #1a1a2e;
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bar-track.vertical {
+      width: 8px;
+      height: 80px;
+    }
+
+    .bar-fill {
+      position: absolute;
+      height: 100%;
+      border-radius: 4px;
+      transition: left 0.05s, width 0.05s;
+    }
+
+    .bar-fill.steering {
+      background: #bd93f9;
+      top: 0;
+    }
+
+    .bar-fill.throttle {
+      background: #ffb86c;
+    }
+
+    .bar-center {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 2px;
+      height: 100%;
+      background: #44475a;
+      transform: translateX(-50%);
+    }
+
+    /* ── Trail effect ────────────────────────────────────────────────────── */
+    .help-text {
+      position: absolute;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      color: #44475a;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .help-text.hidden {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <h1>🏎️ Robak2 Emulator</h1>
+    <button class="connect-btn" id="connectBtn">Connect</button>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="canvas"></canvas>
+
+    <div class="telemetry">
+      <div class="row">
+        <span class="label">Status</span>
+        <span class="value"><span class="status-dot" id="statusDot"></span><span
+            id="statusText">Disconnected</span></span>
+      </div>
+      <div class="row">
+        <span class="label">ESC</span>
+        <span class="value esc" id="escValue">1500 µs</span>
+      </div>
+      <div class="row">
+        <span class="label">Servo</span>
+        <span class="value servo" id="servoValue">1500 µs</span>
+      </div>
+    </div>
+
+    <div class="bars">
+      <div class="bar-group">
+        <div class="bar-label">Steering</div>
+        <div class="bar-track">
+          <div class="bar-center"></div>
+          <div class="bar-fill steering" id="steerBar"></div>
+        </div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label">Throttle</div>
+        <div class="bar-track">
+          <div class="bar-center"></div>
+          <div class="bar-fill throttle" id="throttleBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="help-text" id="helpText">
+      Click <strong>Connect</strong> to link your CyberBrick transmitter via USB
+    </div>
+  </div>
+
+  <script>
+    // ── State ─────────────────────────────────────────────────────────────────
+    let port = null;
+    let reader = null;
+    let connected = false;
+
+    // Car state
+    let car = {
+      x: 0, y: 0,
+      heading: -Math.PI / 2, // pointing up
+      speed: 0,
+      turnRate: 0,
+      trail: []
+    };
+
+    // Latest telemetry
+    let escUs = 1500;
+    let srvUs = 1500;
+
+    // ── DOM refs ──────────────────────────────────────────────────────────────
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const connectBtn = document.getElementById('connectBtn');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const escValue = document.getElementById('escValue');
+    const servoValue = document.getElementById('servoValue');
+    const steerBar = document.getElementById('steerBar');
+    const throttleBar = document.getElementById('throttleBar');
+    const helpText = document.getElementById('helpText');
+
+    // ── Canvas sizing ─────────────────────────────────────────────────────────
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+      canvas.style.width = rect.width + 'px';
+      canvas.style.height = rect.height + 'px';
+
+      // Center car on first load
+      if (car.x === 0 && car.y === 0) {
+        car.x = rect.width / 2;
+        car.y = rect.height / 2;
+      }
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ── Serial connection ─────────────────────────────────────────────────────
+    connectBtn.addEventListener('click', async () => {
+      if (connected) {
+        await disconnect();
+      } else {
+        await connect();
+      }
+    });
+
+    async function connect() {
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        connected = true;
+        connectBtn.textContent = 'Disconnect';
+        connectBtn.classList.add('connected');
+        statusDot.classList.add('on');
+        statusText.textContent = 'Connected';
+        helpText.classList.add('hidden');
+        readSerial();
+      } catch (err) {
+        console.error('Serial connect failed:', err);
+      }
+    }
+
+    async function disconnect() {
+      connected = false;
+      connectBtn.textContent = 'Connect';
+      connectBtn.classList.remove('connected');
+      statusDot.classList.remove('on');
+      statusText.textContent = 'Disconnected';
+
+      if (reader) {
+        try { await reader.cancel(); } catch (e) { }
+        reader = null;
+      }
+      if (port) {
+        try { await port.close(); } catch (e) { }
+        port = null;
+      }
+    }
+
+    async function readSerial() {
+      const decoder = new TextDecoderStream();
+      const inputDone = port.readable.pipeTo(decoder.writable);
+      const inputStream = decoder.readable;
+      reader = inputStream.getReader();
+
+      let buffer = '';
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+
+          // Process complete lines
+          const lines = buffer.split('\n');
+          buffer = lines.pop(); // keep incomplete line in buffer
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('>')) {
+              const parts = trimmed.substring(1).split(',');
+              if (parts.length === 2) {
+                escUs = parseInt(parts[0], 10);
+                srvUs = parseInt(parts[1], 10);
+                if (!isNaN(escUs) && !isNaN(srvUs)) {
+                  updateTelemetry();
+                }
+              }
+            }
+          }
+        }
+      } catch (err) {
+        if (connected) {
+          console.error('Serial read error:', err);
+          await disconnect();
+        }
+      }
+    }
+
+    // ── Telemetry UI updates ──────────────────────────────────────────────────
+    function updateTelemetry() {
+      escValue.textContent = escUs + ' µs';
+      servoValue.textContent = srvUs + ' µs';
+
+      // Steering bar: 500-2500 µs, center at 1500
+      const steerNorm = (srvUs - 1500) / 1000; // -1..+1
+      const steerPct = (steerNorm + 1) / 2 * 100; // 0..100%
+      const steerWidth = Math.abs(steerNorm) * 50;
+      if (steerNorm >= 0) {
+        steerBar.style.left = '50%';
+        steerBar.style.width = steerWidth + '%';
+      } else {
+        steerBar.style.left = (50 - steerWidth) + '%';
+        steerBar.style.width = steerWidth + '%';
+      }
+
+      // Throttle bar: 1000-2000 µs, center at 1500
+      const thrNorm = (escUs - 1500) / 500; // -1..+1
+      const thrWidth = Math.abs(thrNorm) * 50;
+      if (thrNorm >= 0) {
+        throttleBar.style.left = '50%';
+        throttleBar.style.width = thrWidth + '%';
+      } else {
+        throttleBar.style.left = (50 - thrWidth) + '%';
+        throttleBar.style.width = thrWidth + '%';
+      }
+    }
+
+    // ── Car physics ───────────────────────────────────────────────────────────
+    const CAR_W = 20;
+    const CAR_H = 36;
+    const MAX_SPEED = 4;       // px per frame
+    const MAX_TURN = 0.05;     // max radians per frame at full speed
+    const TRAIL_MAX = 200;
+    const SPEED_DEADZONE = 0.3; // below this = stopped, no turning
+
+    function updateCar() {
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+
+      // Map PWM to physics
+      car.speed = ((escUs - 1500) / 500) * MAX_SPEED;
+      const steerInput = (srvUs - 1500) / 1000; // -1..+1
+
+      // Car can only steer while moving (like a real car)
+      if (Math.abs(car.speed) > SPEED_DEADZONE) {
+        // Turn rate scales with speed — faster = wider arc, slower = tighter but still moving
+        const speedFactor = Math.min(Math.abs(car.speed) / MAX_SPEED, 1.0);
+        car.turnRate = steerInput * MAX_TURN * speedFactor;
+        car.heading += car.turnRate * (car.speed > 0 ? 1 : -1);
+      } else {
+        car.turnRate = 0;
+        car.speed = 0; // fully stop below deadzone
+      }
+
+      // Move
+      car.x += Math.cos(car.heading) * car.speed;
+      car.y += Math.sin(car.heading) * car.speed;
+
+      // Wrap around
+      if (car.x < -CAR_H) car.x = w + CAR_H;
+      if (car.x > w + CAR_H) car.x = -CAR_H;
+      if (car.y < -CAR_H) car.y = h + CAR_H;
+      if (car.y > h + CAR_H) car.y = -CAR_H;
+
+      // Trail
+      if (Math.abs(car.speed) > 0.1) {
+        car.trail.push({ x: car.x, y: car.y });
+        if (car.trail.length > TRAIL_MAX) car.trail.shift();
+      }
+    }
+
+    // ── Rendering ─────────────────────────────────────────────────────────────
+    function drawGrid(w, h) {
+      ctx.strokeStyle = '#1a1a2e';
+      ctx.lineWidth = 1;
+      const step = 40;
+      for (let x = 0; x < w; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+    }
+
+    function drawTrail() {
+      if (car.trail.length < 2) return;
+      for (let i = 1; i < car.trail.length; i++) {
+        const alpha = i / car.trail.length;
+        ctx.strokeStyle = `rgba(139, 233, 253, ${alpha * 0.3})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(car.trail[i - 1].x, car.trail[i - 1].y);
+        ctx.lineTo(car.trail[i].x, car.trail[i].y);
+        ctx.stroke();
+      }
+    }
+
+    function drawCar() {
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.heading + Math.PI / 2); // body drawn vertical, heading 0 = right
+
+      // Body
+      ctx.fillStyle = '#ff79c6';
+      ctx.shadowColor = '#ff79c680';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.roundRect(-CAR_W / 2, -CAR_H / 2, CAR_W, CAR_H, 4);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Direction arrow (front)
+      ctx.fillStyle = '#f8f8f2';
+      ctx.beginPath();
+      ctx.moveTo(0, -CAR_H / 2 - 6);
+      ctx.lineTo(-5, -CAR_H / 2 + 2);
+      ctx.lineTo(5, -CAR_H / 2 + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Wheels
+      ctx.fillStyle = '#44475a';
+      // Front wheels (with steering angle)
+      const wheelAngle = car.turnRate * 8;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * (CAR_W / 2 + 2), -CAR_H / 4);
+        ctx.rotate(wheelAngle);
+        ctx.fillRect(-2, -5, 4, 10);
+        ctx.restore();
+      }
+      // Rear wheels
+      ctx.fillRect(-CAR_W / 2 - 4, CAR_H / 4 - 5, 4, 10);
+      ctx.fillRect(CAR_W / 2, CAR_H / 4 - 5, 4, 10);
+
+      ctx.restore();
+    }
+
+    function render() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+
+      // Clear
+      ctx.fillStyle = '#0a0a0f';
+      ctx.fillRect(0, 0, w, h);
+
+      drawGrid(w, h);
+      updateCar();
+      drawTrail();
+      drawCar();
+
+      requestAnimationFrame(render);
+    }
+
+    // ── Start ─────────────────────────────────────────────────────────────────
+    requestAnimationFrame(render);
+
+    // Check Web Serial support
+    if (!('serial' in navigator)) {
+      connectBtn.textContent = 'No Web Serial';
+      connectBtn.disabled = true;
+      connectBtn.style.opacity = '0.4';
+      helpText.innerHTML = '⚠️ Web Serial API not supported. Use <strong>Chrome</strong> or <strong>Edge</strong>.';
+    }
+  </script>
+</body>
+
+</html>

@@ -7,6 +7,7 @@ Usage (via wrapper):
     ./robak.sh mac          Read the board's MAC address
     ./robak.sh restore      Restore original factory rc_main.py
     ./robak.sh rescue       Emergency restore (breaks crash loops)
+    ./robak.sh emulator     Open the RC emulator in browser
 """
 
 import serial
@@ -179,15 +180,47 @@ def cmd_rescue(s):
         print("\n❌ Could not confirm. Raw:", repr(resp[:100]))
 
 
+# ─── Emulator (no serial needed) ──────────────────────────────────────────────
+
+def cmd_emulator():
+    """Serve the emulator web app and open in browser."""
+    import webbrowser
+    import http.server
+    import functools
+
+    emu_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'emulator')
+    if not os.path.isdir(emu_dir):
+        # Fallback: relative to cwd
+        emu_dir = 'emulator'
+    if not os.path.isdir(emu_dir):
+        print(f"❌ Emulator directory not found: {emu_dir}")
+        sys.exit(1)
+
+    port = 8000
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=emu_dir)
+    server = http.server.HTTPServer(('', port), handler)
+    url = f"http://localhost:{port}"
+    print(f"🏎️  Emulator running at {url}")
+    print("   Ctrl+C to stop\n")
+    webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nEmulator stopped.")
+        server.server_close()
+
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
-COMMANDS = {
+SERIAL_COMMANDS = {
     "deploy":  cmd_deploy,
     "monitor": cmd_monitor,
     "mac":     cmd_mac,
     "restore": cmd_restore,
     "rescue":  cmd_rescue,
 }
+
+ALL_COMMANDS = list(SERIAL_COMMANDS.keys()) + ["emulator"]
 
 def usage():
     print("Usage: robak.sh <command>")
@@ -198,19 +231,25 @@ def usage():
     print("  mac       Read the board's MAC address")
     print("  restore   Restore original factory firmware")
     print("  rescue    Emergency restore (breaks crash loops)")
+    print("  emulator  Open the RC emulator in browser")
     sys.exit(1)
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+    if len(sys.argv) < 2 or sys.argv[1] not in ALL_COMMANDS:
         usage()
 
     cmd = sys.argv[1]
+
+    # Emulator doesn't need serial connection
+    if cmd == "emulator":
+        cmd_emulator()
+        return
+
     print(f"Opening {PORT}...")
     s = open_serial()
     enter_repl(s)
-
-    COMMANDS[cmd](s)
+    SERIAL_COMMANDS[cmd](s)
     s.close()
 
 

@@ -63,6 +63,7 @@ All tunables live in [`micropython/app/config.py`](micropython/app/config.py):
 | `./robak.sh mac` | Print board MAC address |
 | `./robak.sh restore` | Restore original Bambu firmware from backup |
 | `./robak.sh rescue` | Emergency restore (breaks crash loops) |
+| `./robak.sh emulator` | Open RC emulator in browser |
 
 ## Board Recovery
 
@@ -85,6 +86,8 @@ esp32/
 ├── robak.sh                    # CLI wrapper
 ├── scripts/
 │   └── robak.py                # Board management tool
+├── emulator/
+│   └── index.html              # Browser-based RC emulator (Web Serial API)
 ├── micropython/
 │   ├── app/
 │   │   ├── rc_main.py          # Main firmware (TX + RX logic)

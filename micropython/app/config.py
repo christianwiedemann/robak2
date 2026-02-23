@@ -20,8 +20,8 @@ SERVO_GPIO = 3    # S1 = GPIO3
 
 # ── GPIO Pins (Transmitter / Remote board) ────────────────────────────────────
 # ADC-capable GPIOs on transmitter shield
-THROTTLE_ADC = 5  # R3 = Right joystick Y-axis (up = forward)
-STEERING_ADC  = 4  # R2 = Right joystick X-axis (right = right turn)
+THROTTLE_ADC = 2  # Right joystick Y-axis (up = forward)
+STEERING_ADC  = 5  # Right joystick X-axis (right = right turn)
 
 # ── PWM Settings ──────────────────────────────────────────────────────────────
 ESC_FREQ_HZ    = 50    # Standard 50Hz hobby RC signal

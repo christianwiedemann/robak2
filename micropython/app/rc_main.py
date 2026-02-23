@@ -130,8 +130,8 @@ async def master_main(e, peer_mac):
         except OSError as ex:
             print("[TX] send err:", ex)
 
-        if seq % 50 == 0:
-            print("[TX] ESC={}us SERVO={}us".format(esc_us, srv_us))
+        # Compact output for emulator (every cycle)
+        print(">{},{}".format(esc_us, srv_us))
 
         elapsed = time.ticks_diff(time.ticks_ms(), t0)
         await uasyncio.sleep_ms(max(0, cfg.SEND_RATE_MS - elapsed))
