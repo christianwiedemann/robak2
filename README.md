@@ -1,107 +1,17 @@
-# Robak2 — ESP-NOW RC Car
+# Robak2
 
-Two CyberBrick ESP32-C3 boards communicate via **ESP-NOW**: a **transmitter** (remote with joysticks) sends PWM commands to a **receiver** (car with ESC + steering servo).
+My build of the [Robak 2](https://robaki.dev) 3D-printed 1/10 RC car, controlled by two Bambu Lab CyberBrick ESP32-C3 boards over ESP-NOW.
 
-The firmware runs on the factory **MicroPython** that ships with the CyberBrick — no custom flashing needed.
-
-## Quick Start
-
-```bash
-# Deploy rc_main.py + config.py to the connected board
-./robak.sh deploy
-
-# Read the board's MAC address (needed for pairing)
-./robak.sh mac
-
-# Live serial monitor (Ctrl+C to stop)
-./robak.sh monitor
-```
-
-## First-Time Setup
-
-1. Connect **Board A** via USB → `./robak.sh deploy` → `./robak.sh mac`
-2. Connect **Board B** via USB → `./robak.sh deploy` → `./robak.sh mac`
-3. Edit `micropython/app/config.py`: set `TX_MAC` and `RX_MAC` from the logged MACs
-4. Re-deploy to **both** boards: `./robak.sh deploy`
-5. Done — unplug, power on, drive! 🏎️
-
-## Wiring (Receiver / Car board)
-
-| Signal | CyberBrick Port | GPIO |
-|:---|:---|:---|
-| ESC (throttle) | S2 | GPIO 2 |
-| Steering servo | S1 | GPIO 3 |
-
-Role is auto-detected via **GPIO 10** (same as factory firmware):
-- GPIO10 = HIGH → **Transmitter** (green LED)
-- GPIO10 = LOW → **Receiver** (blue LED)
-
-## Configuration
-
-All tunables live in [`micropython/app/config.py`](micropython/app/config.py):
-
-| Setting | Default | Description |
-|:---|:---|:---|
-| `TX_MAC` / `RX_MAC` | — | MAC addresses for pairing |
-| `ESC_GPIO` / `SERVO_GPIO` | 2 / 3 | PWM output pins on receiver |
-| `THROTTLE_ADC` / `STEERING_ADC` | 5 / 4 | Joystick ADC pins on transmitter |
-| `ESC_FREQ_HZ` | 50 | Standard RC PWM frequency |
-| `ESC_PWM_*_US` | 1000–2000 | ESC pulse range (µs) |
-| `SERVO_PWM_*_US` | 500–2500 | Servo pulse range (µs) |
-| `SERVO_TRIM_US` | 0 | Center offset for steering |
-| `SERVO_SCALE` | 0.4 | Steering throw limiter (1.0 = full) |
-| `SERVO_SPEED` | 0.1 | EMA smoothing (1.0 = instant, 0.1 = soft) |
-| `SEND_RATE_MS` | 20 | TX send interval (50 Hz) |
-| `FAILSAFE_MS` | 500 | RX returns to neutral after timeout |
-
-## Commands
-
-| Command | Description |
+| Folder | Contents |
 |:---|:---|
-| `./robak.sh deploy` | Deploy app files to board via raw REPL |
-| `./robak.sh monitor` | Live serial output (soft-resets board) |
-| `./robak.sh mac` | Print board MAC address |
-| `./robak.sh restore` | Restore original Bambu firmware from backup |
-| `./robak.sh rescue` | Emergency restore (breaks crash loops) |
-| `./robak.sh emulator` | Open RC emulator in browser |
+| `esp32/` | MicroPython firmware (remote + car), deploy script, tests, hardware docs. See [esp32/README.md](esp32/README.md) |
+| `model_files/` | Robak 2 v2.2.0 printable parts (STL/3MF) |
+| `print_jobs/` | Sliced print jobs for Bambu Lab H2D and A1 mini |
+| `felge.3mf` | Wheel rim (12 mm hex) |
+| `aliexpress_shopping_list.md` | Non-printed parts |
 
-## Board Recovery
+## License / attribution
 
-If the board is in a crash-loop (red/white LED):
-
-```bash
-./robak.sh restore   # Normal restore
-./robak.sh rescue    # More aggressive — designed to break crash loops
-```
-
-If USB disconnects before serial can connect:
-1. Use CyberBrick app on Mac/Windows (hold BOOT button while plugging in)
-2. Select "RC Framework" → Flash
-3. Then run `./robak.sh restore` to fix the Python files
-
-## Project Structure
-
-```
-esp32/
-├── robak.sh                    # CLI wrapper
-├── scripts/
-│   └── robak.py                # Board management tool
-├── emulator/
-│   └── index.html              # Browser-based RC emulator (Web Serial API)
-├── micropython/
-│   ├── app/
-│   │   ├── rc_main.py          # Main firmware (TX + RX logic)
-│   │   └── config.py           # All tunables (MACs, pins, PWM)
-│   └── board_backup/
-│       └── rc_main.py          # Original Bambu factory firmware
-└── openspec/                   # Project specifications
-```
-
-## Hardware
-
-- **ESC**: Hobbywing QuicRun 10BL120 (1000–2000 µs @ 50 Hz)
-- **Motor**: Hobbywing Rocket RC brushless (540, sensored)
-- **Steering**: CyberBrick standard servo (500–2500 µs)
-- **Controller**: 2× CyberBrick ESP32-C3 (Bambu Lab)
-
-See [`.agent/skills/robak2-hardware/SKILL.md`](.agent/skills/robak2-hardware/SKILL.md) for complete hardware docs.
+The Robak 2 design in `model_files/` and the print jobs derived from it are by **robaki.dev**
+([Printables](https://www.printables.com/model/119715-robak-2)) and licensed under
+[CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/).

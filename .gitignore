@@ -1,20 +1,2 @@
-# Build output
-build/
-
-# Generated SDK configuration (regenerated from sdkconfig.defaults)
-sdkconfig
-sdkconfig.old
-
-# ESP-IDF managed components cache
-managed_components/
-dependencies.lock
-
-# VS Code local settings (user-specific paths)
-.vscode/
-
-# Python virtual environments (created by ESP-IDF install)
-.venv/
-
-# macOS
-.DS_Store
-.cache
+__pycache__/
+*.pyc
