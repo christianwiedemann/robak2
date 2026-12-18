@@ -9,7 +9,8 @@ Role is determined by GPIO10 (same as factory firmware):
 
 FIRST-TIME SETUP
 ----------------
-1. Upload this file to BOTH CyberBricks as /app/rc_main.py
+1. Upload this file, protocol.py and drive.py to BOTH CyberBricks
+   (into /app/; ./robak.sh deploy does this)
 2. Upload config.py to BOTH CyberBricks
 3. Boot each one — read the "My MAC:" line from serial log
 4. Edit config.py: set TX_MAC and RX_MAC from the log output
@@ -30,9 +31,10 @@ import time
 import uasyncio
 import config as cfg
 
-# ── Packet format: esc_us(u16) servo_us(u16) buttons(u8) seq(u8) ──────────────
-PACKET_FMT  = "!HHBB"
-PACKET_SIZE = struct.calcsize(PACKET_FMT)
+# Packet formats live in protocol.py (shared by all boards); the throttle
+# ramp and steering model live in drive.py (used by the car).
+import protocol
+from drive import DriveModel
 
 # Pre-computed duty factor: 65535 / 20000 ≈ 3.2768 (for 50 Hz PWM)
 _DUTY_FACTOR = 65535 / 20000
@@ -145,6 +147,15 @@ def deadband(val, band=120):
 # ─────────────────────────────────────────────────────────────────────────────
 
 async def master_main(e, peer_mac):
+    """
+    Remote control loop: reads the joysticks and sends the driver's INTENT
+    (-1000..+1000) to the car 50 times per second. Ramp, kickstart, reverse
+    limit and trim live in the car (drive.py), so every command source,
+    including autonomous driving, goes through the same logic.
+
+    e:        the active ESP-NOW object
+    peer_mac: 6-byte MAC address of the car board
+    """
     from machine import ADC, Pin
     led_set(0, 30, 0)  # Green = TX running
     print("[TX] Transmitter starting — reading joystick...")
@@ -152,81 +163,31 @@ async def master_main(e, peer_mac):
     adc_thr   = ADC(Pin(cfg.THROTTLE_ADC), atten=ADC.ATTN_11DB)
     adc_steer = ADC(Pin(cfg.STEERING_ADC), atten=ADC.ATTN_11DB)
 
+    # Local copy of the car's drive model, used ONLY to print the expected
+    # pulse widths for the browser emulator. It never influences what is sent.
+    preview = DriveModel(cfg)
+
     seq = 0
-    current_steer = 0.0
-    current_thr = 0.0
-    hold_timer = 0
-    forward_memory = False
+    flags = 0          # state bits (light mode, PTT, ...) — inputs come in a later step
+    event_id = protocol.EVT_NONE
+    event_ctr = 0
 
     while True:
         t0 = time.ticks_ms()
-        thr          = deadband(-adc_to_signed(adc_thr.read_u16()))
-        target_steer = deadband(-adc_to_signed(adc_steer.read_u16()))
+        thr   = deadband(-adc_to_signed(adc_thr.read_u16()))
+        steer = deadband(-adc_to_signed(adc_steer.read_u16()))
 
-        # Exponential Moving Average (EMA) for smoother servo movement
-        current_steer += (target_steer - current_steer) * cfg.SERVO_SPEED
-
-        # Track forward movement for ESC brake detection
-        # Hobbywing "double-tap": backward while driving forward = BRAKE (needs full signal)
-        # Only after stopping + 2nd backward = actual REVERSE (limited to 40%)
-        if thr > 50:
-            forward_memory = True
-        elif abs(thr) < 10:
-            forward_memory = False
-
-        # Reverse limiter: only limit actual reverse, NOT braking
-        if thr < 0 and not forward_memory:
-            thr = thr * cfg.REVERSE_LIMIT // 100
-
-        # Linear ramp for throttle — symmetric for forward and reverse
-        # Prevents ESC shutdown from current spikes (voltage sag → LVC)
-        step_accel = cfg.THROTTLE_RAMP_STEP
-        step_brake = cfg.THROTTLE_BRAKE_STEP
-        half = thr / 2.0
-
-        # Reset hold timer when joystick returns to center
-        if abs(thr) < 50:
-            hold_timer = 0
-
-        diff = thr - current_thr
-
-        # Braking = moving toward zero OR stick opposes current direction
-        is_braking = (abs(thr) < abs(current_thr)) or (thr * current_thr < 0)
-        step = step_brake if is_braking else step_accel
-
-        if abs(diff) <= step:
-            current_thr = float(thr)
-        elif not is_braking and abs(current_thr - half) < step and hold_timer < cfg.THROTTLE_HOLD_CYCLES and abs(thr) > 100:
-            # "Shift" pause at 50% — same feel forward and reverse
-            current_thr = half
-            hold_timer += 1
-        elif diff > 0:
-            current_thr += step
-        else:
-            current_thr -= step
-
-        # Kickstart: jump to minimum throttle to overcome static friction + ESC dead zone
-        # Without this, the slow ramp takes too long to produce enough torque
-        if abs(thr) > 50 and abs(current_thr) < cfg.THROTTLE_MIN_KICK:
-            sign = 1 if thr > 0 else -1
-            current_thr = float(sign * cfg.THROTTLE_MIN_KICK)
-
-        # Map the -1000..1000 range to actual PWM microseconds for ESC and Servo
-        esc_us = clamp(cfg.ESC_PWM_NEUTRAL_US + int(current_thr) // 2,
-                       cfg.ESC_PWM_MIN_US, cfg.ESC_PWM_MAX_US)
-        srv_us = clamp(cfg.SERVO_PWM_NEUTRAL_US + cfg.SERVO_TRIM_US
-                       + int(current_steer * cfg.SERVO_SCALE),
-                       cfg.SERVO_PWM_MIN_US, cfg.SERVO_PWM_MAX_US)
-
-        # Pack data into bytes and send via ESP-NOW
-        pkt = struct.pack(PACKET_FMT, esc_us, srv_us, 0, seq & 0xFF)
+        pkt = protocol.pack_control(seq, thr, steer, flags=flags,
+                                    event_id=event_id, event_ctr=event_ctr)
         seq += 1
         try:
             e.send(peer_mac, pkt)
         except OSError as ex:
             print("[TX] send err:", ex)
 
-        # Compact output for emulator (every 5th cycle = 10Hz)
+        # Update the preview every cycle so its ramp matches the car's timing,
+        # but print only every 5th cycle (10 Hz) to keep the serial link calm.
+        esc_us, srv_us = preview.update(thr, steer)
         if seq % 5 == 0:
             print(">{},{}".format(esc_us, srv_us))
 
@@ -276,26 +237,42 @@ async def slave_main(e, peer_mac):
     await uasyncio.sleep(3)
     print("[RX] ESC armed — waiting for packets")
 
+    drive = DriveModel(cfg)
+    neutral_esc_us, neutral_srv_us = drive.neutral_us()
+
     last_rx = time.ticks_ms()
     while True:
         result = e.irecv(25)
         if result is not None:
             mac_rx, data = result
-            if data is not None and len(data) == PACKET_SIZE:
-                esc_us, srv_us, btns, seq = struct.unpack(PACKET_FMT, data)
+            # Only the paired remote may drive the car. Once the KITT board
+            # also sends packets, this check keeps them from being read as
+            # drive commands.
+            msg = protocol.unpack(data) if mac_rx == peer_mac else None
+            if msg is not None:
+                kind, fields = msg
+                if kind == protocol.TYPE_CONTROL:
+                    # New remote: intent in, drive model decides the pulses.
+                    esc_us, srv_us = drive.update(fields["throttle"], fields["steer"])
+                else:
+                    # Old remote firmware still sends finished pulse widths.
+                    esc_us, srv_us = fields["esc_us"], fields["srv_us"]
                 esc.duty_u16(us_to_duty(esc_us))
                 servo.duty_u16(us_to_duty(srv_us))
                 set_light(esc_us)
                 last_rx = time.ticks_ms()
-                if seq % 50 == 0:
+                if fields["seq"] % 50 == 0:
                     print("[RX] ESC={}us SERVO={}us seq={}".format(
-                        esc_us, srv_us, seq))
+                        esc_us, srv_us, fields["seq"]))
 
         # Failsafe — neutral if no packet for FAILSAFE_MS
         if time.ticks_diff(time.ticks_ms(), last_rx) > cfg.FAILSAFE_MS:
-            esc.duty_u16(neutral_esc)
-            servo.duty_u16(neutral_srv)
+            esc.duty_u16(us_to_duty(neutral_esc_us))
+            servo.duty_u16(us_to_duty(neutral_srv_us))
             set_light(cfg.ESC_PWM_NEUTRAL_US)
+            # Start the next drive from standstill instead of resuming the
+            # old ramp position when packets come back.
+            drive.reset()
 
         await uasyncio.sleep_ms(0)
 

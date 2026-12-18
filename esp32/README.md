@@ -91,11 +91,31 @@ esp32/
 ├── micropython/
 │   ├── app/
 │   │   ├── rc_main.py          # Main firmware (TX + RX logic)
+│   │   ├── protocol.py         # ESP-NOW wire format, identical on every board
+│   │   ├── drive.py            # Throttle ramp + steering model (runs on the car)
 │   │   └── config.py           # All tunables (MACs, pins, PWM)
 │   └── board_backup/
 │       └── rc_main.py          # Original Bambu factory firmware
+├── tests/                      # Host tests: python3 tests/test_<name>.py
 └── openspec/                   # Project specifications
 ```
+
+## How a Control Packet Flows
+
+The remote sends only the driver's **intent** (-1000..+1000 per axis) in a
+16-byte control packet (type `C`, see `protocol.py`). The car turns intent into
+pulses with `drive.py` (ramp, 50 % hold, kickstart, reverse limit, trim). That
+way every command source, including autonomous driving later, goes through the
+same logic.
+
+```
+Remote                         Car
+joystick ─► deadband ─► packet C ──ESP-NOW──► protocol.unpack ─► DriveModel ─► ESC / servo
+```
+
+The car still accepts the old 6-byte packet, so boards can be updated one at a
+time. The emulator keeps working: the remote runs a local preview of the drive
+model and prints the expected pulse widths (`>esc_us,srv_us`).
 
 ## Hardware
 
