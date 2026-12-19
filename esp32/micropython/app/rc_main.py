@@ -163,6 +163,12 @@ async def master_main(e, peer_mac):
     adc_thr   = ADC(Pin(cfg.THROTTLE_ADC), atten=ADC.ATTN_11DB)
     adc_steer = ADC(Pin(cfg.STEERING_ADC), atten=ADC.ATTN_11DB)
 
+    # Diagnostic mode: read all six analog inputs (GPIO 0-5) so you can see
+    # which GPIO moves with which stick. Turn on with ADC_DEBUG in config.py.
+    debug_adcs = None
+    if getattr(cfg, "ADC_DEBUG", False):
+        debug_adcs = [ADC(Pin(g), atten=ADC.ATTN_11DB) for g in range(6)]
+
     # Local copy of the car's drive model, used ONLY to print the expected
     # pulse widths for the browser emulator. It never influences what is sent.
     preview = DriveModel(cfg)
@@ -190,6 +196,10 @@ async def master_main(e, peer_mac):
         esc_us, srv_us = preview.update(thr, steer)
         if seq % 5 == 0:
             print(">{},{}".format(esc_us, srv_us))
+        if debug_adcs and seq % 25 == 0:
+            # Raw 0..65535 per GPIO; a stick at rest shows about 32767.
+            print("[ADC] " + " ".join("G{}={:5d}".format(g, a.read_u16())
+                                      for g, a in enumerate(debug_adcs)))
 
         elapsed = time.ticks_diff(time.ticks_ms(), t0)
         await uasyncio.sleep_ms(max(0, cfg.SEND_RATE_MS - elapsed))
