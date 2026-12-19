@@ -17,4 +17,4 @@ dependencies.lock
 
 # macOS
 .DS_Store
-.cache
+.cacheemulator/vendor/

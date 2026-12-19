@@ -87,7 +87,8 @@ esp32/
 ├── scripts/
 │   └── robak.py                # Board management tool
 ├── emulator/
-│   └── index.html              # Browser-based RC emulator (Web Serial API)
+│   ├── index.html              # Emulator (Web Serial) + driving simulation
+│   └── sim.py                  # Wires the firmware modules for the simulation
 ├── micropython/
 │   ├── app/
 │   │   ├── rc_main.py          # Main firmware (TX + RX logic)
@@ -103,6 +104,20 @@ esp32/
 ├── tests/                      # Host tests: python3 tests/test_<name>.py
 └── openspec/                   # Project specifications
 ```
+
+## Simulation and CI
+
+- **Driving simulation:** `./robak.sh emulator` opens `emulator/` in the
+  browser. **Simulate** runs the real firmware modules (`micropython/app/`)
+  inside MicroPython compiled to WebAssembly: keyboard or gamepad replace the
+  remote's sticks, the drawn car follows the computed ESC/servo pulses.
+  **Connect** shows a real transmitter over USB (Web Serial, Chrome/Edge).
+- **GitHub Pages:** every push to `main` publishes the simulation
+  (`.github/workflows/esp32.yml`). Enable it once under *Settings → Pages →
+  Source: GitHub Actions*.
+- **CI checks** on every push and pull request: the host tests, an
+  `mpy-cross` compile of every module, and `tests/mp_checks.py` inside real
+  MicroPython.
 
 ## How a Control Packet Flows
 

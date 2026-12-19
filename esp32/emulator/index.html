@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Robak2 RC Emulator</title>
+  <title>Robak2 RC Emulator & Simulation</title>
   <style>
     * {
       margin: 0;
@@ -69,6 +69,20 @@
     .connect-btn.connected:hover {
       background: #ff5555;
       color: #0a0a0f;
+    }
+
+    .header-buttons {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .link-toggle {
+      font-size: 12px;
+      color: #6272a4;
+      display: flex;
+      gap: 6px;
+      align-items: center;
     }
 
     /* ── Canvas ──────────────────────────────────────────────────────────── */
@@ -235,7 +249,13 @@
 
   <div class="header">
     <h1>🏎️ Robak2 Emulator</h1>
-    <button class="connect-btn" id="connectBtn">Connect</button>
+    <div class="header-buttons">
+      <label class="link-toggle" title="Simulate a lost radio link (failsafe)">
+        <input type="checkbox" id="linkToggle" checked> radio link
+      </label>
+      <button class="connect-btn" id="simBtn">Simulate</button>
+      <button class="connect-btn" id="connectBtn">Connect</button>
+    </div>
   </div>
 
   <div class="canvas-wrap">
@@ -283,7 +303,8 @@
     </div>
 
     <div class="help-text" id="helpText">
-      Click <strong>Connect</strong> to link your CyberBrick transmitter via USB
+      <strong>Simulate</strong>: drive with the real firmware logic in the browser<br>
+      <strong>Connect</strong>: show your CyberBrick transmitter via USB
     </div>
   </div>
 
@@ -305,6 +326,7 @@
     // Latest telemetry
     let escUs = 1500;
     let srvUs = 1500;
+    let lightMode = null;   // 0 off, 1 drive, 2 KITT (from the remote or the simulation)
 
     // ── DOM refs ──────────────────────────────────────────────────────────────
     const canvas = document.getElementById('canvas');
@@ -416,6 +438,7 @@
               for (const pair of trimmed.substring(1).split(',')) {
                 const [key, val] = pair.split('=');
                 if (key === 'light') {
+                  lightMode = parseInt(val, 10);
                   lightValue.textContent = LIGHT_MODES[parseInt(val, 10)] ?? val;
                 } else if (key === 'event' && val) {
                   eventValue.textContent = val + ' (' + new Date().toLocaleTimeString() + ')';
@@ -545,6 +568,24 @@
       ctx.fill();
       ctx.shadowBlur = 0;
 
+      // Lights: mode 1 = headlights, mode 2 = headlights + KITT scanner
+      if (lightMode === 1 || lightMode === 2) {
+        ctx.fillStyle = '#f8f8f2';
+        ctx.shadowColor = '#f8f8f2';
+        ctx.shadowBlur = 10;
+        ctx.fillRect(-CAR_W / 2 + 2, -CAR_H / 2 + 1, 4, 3);
+        ctx.fillRect(CAR_W / 2 - 6, -CAR_H / 2 + 1, 4, 3);
+        ctx.shadowBlur = 0;
+      }
+      if (lightMode === 2) {
+        const phase = (Math.sin(performance.now() / 190) + 1) / 2; // ~1.2 s per sweep
+        ctx.fillStyle = '#ff2020';
+        ctx.shadowColor = '#ff2020';
+        ctx.shadowBlur = 12;
+        ctx.fillRect(-CAR_W / 2 + 3 + phase * (CAR_W - 10), -CAR_H / 2 + 6, 4, 3);
+        ctx.shadowBlur = 0;
+      }
+
       // Direction arrow (front)
       ctx.fillStyle = '#f8f8f2';
       ctx.beginPath();
@@ -597,8 +638,127 @@
       connectBtn.textContent = 'No Web Serial';
       connectBtn.disabled = true;
       connectBtn.style.opacity = '0.4';
-      helpText.innerHTML = '⚠️ Web Serial API not supported. Use <strong>Chrome</strong> or <strong>Edge</strong>.';
+      helpText.innerHTML = '<strong>Simulate</strong> works in every browser. ' +
+        'For <strong>Connect</strong> (Web Serial) use Chrome or Edge.';
     }
+  </script>
+
+  <script type="module">
+    // ── Simulation: the real firmware modules running in MicroPython (WebAssembly)
+    // The page only replaces the hardware: keyboard/gamepad → raw input values,
+    // pulses → drawn car. All drive logic comes from micropython/app/*.py.
+    // The GitHub Pages build copies MicroPython into vendor/; locally the CDN is used.
+    const MP_URLS = ['./vendor/micropython.mjs',
+      'https://cdn.jsdelivr.net/npm/@micropython/micropython-webassembly-pyscript@1.29.0-6/micropython.mjs'];
+    const APP_DIR = '../micropython/app/';
+    const APP_FILES = ['config.py', 'protocol.py', 'inputs.py', 'drive.py', 'bus.py', 'arbiter.py', 'dispatch.py'];
+    const STEP_MS = 20;   // same 50 Hz cycle as the boards
+
+    const simBtn = document.getElementById('simBtn');
+    const linkToggle = document.getElementById('linkToggle');
+    let sim = null;
+    let timer = null;
+    const keys = new Set();
+
+    async function loadSim() {
+      simBtn.textContent = 'Loading…';
+      let loadMicroPython = null;
+      for (const url of MP_URLS) {
+        try { ({ loadMicroPython } = await import(url)); break; } catch (err) { console.warn('MicroPython not at', url); }
+      }
+      if (!loadMicroPython) throw new Error('MicroPython WebAssembly could not be loaded');
+      const mp = await loadMicroPython({ stdout: (t) => console.log(t), stderr: (t) => console.error(t) });
+      mp.FS.mkdir('/app');
+      for (const file of APP_FILES) {
+        const res = await fetch(APP_DIR + file, { cache: 'no-store' });
+        if (!res.ok) throw new Error(file + ': HTTP ' + res.status);
+        mp.FS.writeFile('/app/' + file, await res.text());
+      }
+      mp.FS.writeFile('/app/sim.py', await (await fetch('sim.py', { cache: 'no-store' })).text());
+      mp.runPython("import sys\nsys.path.append('/app')\nimport sim");
+      return mp.pyimport('sim').sim;
+    }
+
+    // Raw values as the remote's ADC would read them (0..65535, center 32767).
+    // Both stick axes are configured with invert=True, so LOW raw = positive value.
+    function axisRaw(value) {          // value -1..+1 → raw
+      return Math.round((1 - Math.max(-1, Math.min(1, value))) / 2 * 65535);
+    }
+    const SWITCH_RAW = [1000, 32767, 60000];   // L1 positions 0, 1, 2
+    let switchPos = 1;
+
+    function readControls() {
+      let thr = 0, steer = 0, k1 = false;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) thr += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) thr -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) steer += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) steer -= 1;
+      if (keys.has('Space')) k1 = true;
+      const pad = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null;
+      if (pad) {
+        // Standard mapping: axes[1] left stick Y (up = -1), axes[2] right stick X.
+        if (Math.abs(pad.axes[1]) > 0.05) thr = -pad.axes[1];
+        if (Math.abs(pad.axes[2]) > 0.05) steer = pad.axes[2];
+        if (pad.buttons[0] && pad.buttons[0].pressed) k1 = true;
+      }
+      return { thr, steer, k1 };
+    }
+
+    function tick() {
+      const c = readControls();
+      sim.set_raw('L3', axisRaw(c.thr));
+      sim.set_raw('R2', axisRaw(c.steer));
+      sim.set_raw('L1', SWITCH_RAW[switchPos]);
+      sim.set_raw('K1', c.k1 ? 0 : 1);       // button is active low
+      sim.link = linkToggle.checked;
+      const [esc, srv, light, source, event] = sim.step(STEP_MS).split(',');
+      escUs = parseInt(esc, 10);
+      srvUs = parseInt(srv, 10);
+      lightMode = parseInt(light, 10);
+      lightValue.textContent = ['off', 'drive', 'KITT'][lightMode] ?? light;
+      statusText.textContent = source === 'failsafe' ? 'Sim: failsafe' : 'Simulation';
+      if (event) eventValue.textContent = event + ' (' + new Date().toLocaleTimeString() + ')';
+      updateTelemetry();
+    }
+
+    simBtn.addEventListener('click', async () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+        simBtn.textContent = 'Simulate';
+        simBtn.classList.remove('connected');
+        statusDot.classList.remove('on');
+        statusText.textContent = 'Disconnected';
+        return;
+      }
+      try {
+        sim = sim || await loadSim();
+      } catch (err) {
+        console.error(err);
+        simBtn.textContent = 'Simulate';
+        helpText.classList.remove('hidden');
+        helpText.textContent = 'Simulation failed to load: ' + err.message;
+        return;
+      }
+      timer = setInterval(tick, STEP_MS);
+      simBtn.textContent = 'Stop';
+      simBtn.classList.add('connected');
+      statusDot.classList.add('on');
+      helpText.classList.remove('hidden');
+      helpText.innerHTML = 'W/S or ↑/↓ throttle · A/D or ←/→ steer · 1/2/3 light switch · ' +
+        'Space = K1 (double tap = horn) · Gamepad: left stick throttle, right stick steer';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) switchPos = Number(e.code.slice(-1)) - 1;
+      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+      keys.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    window.addEventListener('blur', () => keys.clear());
+
+    // On the GitHub page there is no USB board, so start the simulation directly.
+    if (new URLSearchParams(location.search).has('sim')) simBtn.click();
   </script>
 </body>
 

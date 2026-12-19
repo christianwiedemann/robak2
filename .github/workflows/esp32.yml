@@ -1,0 +1,103 @@
+# CI for the ESP32 MicroPython firmware and the driving simulation page.
+#
+#   test   on every push / PR: host tests, mpy-cross compile check, and
+#          checks inside real MicroPython (WebAssembly build)
+#   pages  on main only: publishes esp32/emulator as the GitHub Pages site,
+#          with the firmware modules it runs in the browser
+#
+# Flashing stays manual (./robak.sh deploy): the boards are on a local USB port.
+name: esp32
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MP_WASM: "@micropython/micropython-webassembly-pyscript@1.29.0-6"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: esp32
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Host tests (CPython)
+        run: |
+          set -e
+          for t in tests/test_*.py; do
+            echo "== $t"
+            python3 "$t"
+          done
+
+      - name: Compile check with mpy-cross
+        # mpy-cross is the compiler MicroPython uses on the board; it rejects
+        # syntax that only CPython accepts.
+        run: |
+          pip install mpy-cross
+          for f in micropython/app/*.py emulator/sim.py; do
+            mpy-cross -o /tmp/out.mpy "$f"
+            echo "ok $f"
+          done
+
+      - name: Checks inside MicroPython (WebAssembly)
+        run: |
+          mkdir -p /tmp/mp && cd /tmp/mp
+          npm pack "$MP_WASM" --silent
+          tar xzf ./*.tgz
+          cd "$GITHUB_WORKSPACE/esp32"
+          node tests/micropython_smoke.mjs /tmp/mp/package
+
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}emulator/?sim
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build site
+        # Same folder layout as the repo, so the page finds the modules at
+        # ../micropython/app/ both here and with ./robak.sh emulator.
+        run: |
+          set -e
+          mkdir -p _site/micropython _site/emulator/vendor
+          cp -r esp32/emulator/. _site/emulator/
+          cp -r esp32/micropython/app _site/micropython/app
+          rm -f _site/micropython/app/rc_main.py   # needs the board hardware
+          mkdir -p /tmp/mp && (cd /tmp/mp && npm pack "$MP_WASM" --silent && tar xzf ./*.tgz)
+          cp /tmp/mp/package/micropython.mjs /tmp/mp/package/micropython.wasm _site/emulator/vendor/
+          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=emulator/?sim"><a href="emulator/?sim">Robak2 simulation</a>\n' > _site/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

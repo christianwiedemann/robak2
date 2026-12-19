@@ -194,18 +194,17 @@ def cmd_emulator():
     import http.server
     import functools
 
-    emu_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'emulator')
-    if not os.path.isdir(emu_dir):
-        # Fallback: relative to cwd
-        emu_dir = 'emulator'
-    if not os.path.isdir(emu_dir):
-        print(f"❌ Emulator directory not found: {emu_dir}")
+    # Serve the whole esp32/ folder so the page can load the firmware modules
+    # from ../micropython/app/ and run them in the browser (simulation mode).
+    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if not os.path.isdir(os.path.join(root_dir, 'emulator')):
+        print(f"❌ Emulator directory not found in {root_dir}")
         sys.exit(1)
 
     port = 8000
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=emu_dir)
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=root_dir)
     server = http.server.HTTPServer(('', port), handler)
-    url = f"http://localhost:{port}"
+    url = f"http://localhost:{port}/emulator/"
     print(f"🏎️  Emulator running at {url}")
     print("   Ctrl+C to stop\n")
     webbrowser.open(url)
