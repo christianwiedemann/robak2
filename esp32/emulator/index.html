@@ -85,6 +85,16 @@
       align-items: center;
     }
 
+    .link-toggle select {
+      background: #1a1a2e;
+      color: #e0e0e0;
+      border: 1px solid #2a2a3e;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 3px 4px;
+    }
+
     /* ── Canvas ──────────────────────────────────────────────────────────── */
     .canvas-wrap {
       flex: 1;
@@ -250,6 +260,28 @@
   <div class="header">
     <h1>🏎️ Robak2 Emulator</h1>
     <div class="header-buttons">
+      <label class="link-toggle">drive
+        <select id="driveSelect">
+          <option value="4wd" selected>4WD</option>
+          <option value="rwd">RWD</option>
+          <option value="fwd">FWD</option>
+        </select>
+      </label>
+      <label class="link-toggle">surface
+        <select id="surfaceSelect">
+          <option value="carpet">carpet</option>
+          <option value="asphalt" selected>asphalt</option>
+          <option value="tiles">tiles / parquet</option>
+          <option value="dust">dust / gravel</option>
+        </select>
+      </label>
+      <label class="link-toggle">zoom
+        <select id="zoomSelect">
+          <option value="112" selected>near</option>
+          <option value="45">far</option>
+        </select>
+      </label>
+      <button class="connect-btn" id="resetBtn" title="Put the car back in the middle">Reset</button>
       <label class="link-toggle" title="Simulate a lost radio link (failsafe)">
         <input type="checkbox" id="linkToggle" checked> radio link
       </label>
@@ -274,6 +306,14 @@
       <div class="row">
         <span class="label">Servo</span>
         <span class="value servo" id="servoValue">1500 µs</span>
+      </div>
+      <div class="row">
+        <span class="label">Speed</span>
+        <span class="value" id="speedValue">0.0 km/h</span>
+      </div>
+      <div class="row">
+        <span class="label">Drift angle</span>
+        <span class="value" id="driftValue">0°</span>
       </div>
       <div class="row">
         <span class="label">Light mode</span>
@@ -308,18 +348,19 @@
     </div>
   </div>
 
+  <script src="physics.js"></script>
   <script>
     // ── State ─────────────────────────────────────────────────────────────────
     let port = null;
     let reader = null;
     let connected = false;
 
-    // Car state
+    // Car state (screen view; the physics state lives in `phys` further down)
+    let carPlaced = false;
     let car = {
       x: 0, y: 0,
       heading: -Math.PI / 2, // pointing up
-      speed: 0,
-      turnRate: 0,
+      wheelAngle: 0,
       trail: []
     };
 
@@ -338,6 +379,8 @@
     const servoValue = document.getElementById('servoValue');
     const lightValue = document.getElementById('lightValue');
     const eventValue = document.getElementById('eventValue');
+    const speedValue = document.getElementById('speedValue');
+    const driftValue = document.getElementById('driftValue');
     const LIGHT_MODES = ['off', 'drive', 'KITT'];
     const steerBar = document.getElementById('steerBar');
     const throttleBar = document.getElementById('throttleBar');
@@ -353,11 +396,7 @@
       canvas.style.width = rect.width + 'px';
       canvas.style.height = rect.height + 'px';
 
-      // Center car on first load
-      if (car.x === 0 && car.y === 0) {
-        car.x = rect.width / 2;
-        car.y = rect.height / 2;
-      }
+      carPlaced = false;   // re-centre the car when the window size changes
     }
     window.addEventListener('resize', resize);
     resize();
@@ -485,47 +524,94 @@
     }
 
     // ── Car physics ───────────────────────────────────────────────────────────
-    const CAR_W = 20;
-    const CAR_H = 36;
-    const MAX_SPEED = 4;       // px per frame
-    const MAX_TURN = 0.05;     // max radians per frame at full speed
-    const TRAIL_MAX = 200;
-    const SPEED_DEADZONE = 0.3; // below this = stopped, no turning
+    // physics.js simulates tyre grip, slides and the drive layout in metres;
+    // here we only map metres to pixels and keep the car on the screen.
+    const CAR_W = 22;            // px at zoom "near" (≈ 0.2 m wide)
+    const CAR_H = 38;            // px at zoom "near" (≈ 0.34 m long)
+    const NEAR_PX_PER_M = 112;
+    let pxPerM = NEAR_PX_PER_M;
+    const TRAIL_MAX = 300;
+    const SKID_MAX = 6000;
+    const phys = new RobakPhysics.CarPhysics();
+    const skids = [];            // [x1, y1, x2, y2] in metres, one per sliding wheel step
+    let lastFrame = null;
 
-    function updateCar() {
-      const w = canvas.width / (window.devicePixelRatio || 1);
-      const h = canvas.height / (window.devicePixelRatio || 1);
+    function viewSize() {
+      const dpr = window.devicePixelRatio || 1;
+      return { w: canvas.width / dpr, h: canvas.height / dpr };
+    }
 
-      // Map PWM to physics
-      car.speed = ((escUs - 1500) / 500) * MAX_SPEED;
-      const steerInput = (srvUs - 1500) / 1000; // -1..+1
+    // World y points up, the screen's y points down.
+    function toScreen(x, y) { return { x: x * pxPerM, y: -y * pxPerM }; }
 
-      // Car can only steer while moving (like a real car)
-      if (Math.abs(car.speed) > SPEED_DEADZONE) {
-        // Turn rate scales with speed — faster = wider arc, slower = tighter but still moving
-        const speedFactor = Math.min(Math.abs(car.speed) / MAX_SPEED, 1.0);
-        car.turnRate = steerInput * MAX_TURN * speedFactor;
-        car.heading += car.turnRate * (car.speed > 0 ? 1 : -1);
-      } else {
-        car.turnRate = 0;
-        car.speed = 0; // fully stop below deadzone
+    function placeCar() {
+      const { w, h } = viewSize();
+      phys.reset(w / 2 / pxPerM, -h / 2 / pxPerM, Math.PI / 2);   // centre, facing up
+      car.trail = [];
+      skids.length = 0;
+      carPlaced = true;
+    }
+
+    function wheelPositions() {
+      // Rear wheels in world coordinates, for skid marks.
+      const p = phys.p, c = Math.cos(phys.heading), sn = Math.sin(phys.heading);
+      const b = p.wheelbase - p.cgToFront, half = p.trackWidth / 2;
+      const out = [];
+      for (const [dx, dy, front] of [[-b, half, false], [-b, -half, false], [p.cgToFront, half, true], [p.cgToFront, -half, true]]) {
+        out.push({ x: phys.x + dx * c - dy * sn, y: phys.y + dx * sn + dy * c, front });
+      }
+      return out;
+    }
+
+    function updateCar(now) {
+      if (!carPlaced) placeCar();
+      const dt = lastFrame === null ? 0 : Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      if (dt <= 0) return;
+
+      const before = wheelPositions();
+      phys.step(escUs, srvUs, dt);
+      const after = wheelPositions();
+      for (let i = 0; i < 4; i++) {
+        const sliding = after[i].front ? phys.slidingFront : phys.slidingRear;
+        if (sliding && phys.speed() > 0.8) {
+          skids.push([before[i].x, before[i].y, after[i].x, after[i].y]);
+          if (skids.length > SKID_MAX) skids.shift();
+        }
       }
 
-      // Move
-      car.x += Math.cos(car.heading) * car.speed;
-      car.y += Math.sin(car.heading) * car.speed;
+      // Wrap around the screen edges (in metres).
+      const { w, h } = viewSize();
+      const W = w / pxPerM, H = h / pxPerM, m = 0.3;
+      let wrapped = false;
+      if (phys.x < -m) { phys.x += W + 2 * m; wrapped = true; }
+      if (phys.x > W + m) { phys.x -= W + 2 * m; wrapped = true; }
+      if (phys.y > m) { phys.y -= H + 2 * m; wrapped = true; }
+      if (phys.y < -H - m) { phys.y += H + 2 * m; wrapped = true; }
+      if (wrapped) car.trail = [];
 
-      // Wrap around
-      if (car.x < -CAR_H) car.x = w + CAR_H;
-      if (car.x > w + CAR_H) car.x = -CAR_H;
-      if (car.y < -CAR_H) car.y = h + CAR_H;
-      if (car.y > h + CAR_H) car.y = -CAR_H;
-
-      // Trail
-      if (Math.abs(car.speed) > 0.1) {
+      const s = toScreen(phys.x, phys.y);
+      car.x = s.x; car.y = s.y;
+      car.heading = -phys.heading;          // screen rotation is clockwise
+      car.wheelAngle = -phys.steer;
+      if (phys.speed() > 0.1) {
         car.trail.push({ x: car.x, y: car.y });
         if (car.trail.length > TRAIL_MAX) car.trail.shift();
       }
+      speedValue.textContent = (phys.speed() * 3.6).toFixed(1) + ' km/h';
+      driftValue.textContent = Math.round(Math.abs(phys.driftAngle()) * 180 / Math.PI) + '°';
+    }
+
+    function drawSkids() {
+      ctx.strokeStyle = 'rgba(120, 120, 140, 0.35)';
+      ctx.lineWidth = Math.max(1.5, 0.03 * pxPerM);
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of skids) {
+        if (Math.hypot(x2 - x1, y2 - y1) > 1) continue;   // skip segments across a wrap
+        ctx.moveTo(x1 * pxPerM, -y1 * pxPerM);
+        ctx.lineTo(x2 * pxPerM, -y2 * pxPerM);
+      }
+      ctx.stroke();
     }
 
     // ── Rendering ─────────────────────────────────────────────────────────────
@@ -558,6 +644,7 @@
       ctx.save();
       ctx.translate(car.x, car.y);
       ctx.rotate(car.heading + Math.PI / 2); // body drawn vertical, heading 0 = right
+      ctx.scale(pxPerM / NEAR_PX_PER_M, pxPerM / NEAR_PX_PER_M);
 
       // Body
       ctx.fillStyle = '#ff79c6';
@@ -598,7 +685,7 @@
       // Wheels
       ctx.fillStyle = '#44475a';
       // Front wheels (with steering angle)
-      const wheelAngle = car.turnRate * 8;
+      const wheelAngle = car.wheelAngle || 0;
       for (const side of [-1, 1]) {
         ctx.save();
         ctx.translate(side * (CAR_W / 2 + 2), -CAR_H / 4);
@@ -613,7 +700,7 @@
       ctx.restore();
     }
 
-    function render() {
+    function render(now) {
       const dpr = window.devicePixelRatio || 1;
       const w = canvas.width / dpr;
       const h = canvas.height / dpr;
@@ -623,12 +710,25 @@
       ctx.fillRect(0, 0, w, h);
 
       drawGrid(w, h);
-      updateCar();
+      updateCar(now);
+      drawSkids();
       drawTrail();
       drawCar();
 
       requestAnimationFrame(render);
     }
+
+    // ── Physics options ───────────────────────────────────────────────────────
+    document.getElementById('driveSelect').addEventListener('change', (e) => phys.setDriveLayout(e.target.value));
+    document.getElementById('surfaceSelect').addEventListener('change', (e) => phys.setSurface(e.target.value));
+    document.getElementById('zoomSelect').addEventListener('change', (e) => {
+      pxPerM = Number(e.target.value);
+      placeCar();
+    });
+    document.getElementById('resetBtn').addEventListener('click', placeCar);
+    // Keep arrow keys and space for driving, not for the dropdowns.
+    for (const el of document.querySelectorAll('select')) el.addEventListener('change', () => el.blur());
+    for (const el of document.querySelectorAll('button')) el.addEventListener('click', () => el.blur());
 
     // ── Start ─────────────────────────────────────────────────────────────────
     requestAnimationFrame(render);
