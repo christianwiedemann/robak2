@@ -88,7 +88,8 @@ esp32/
 │   └── robak.py                # Board management tool
 ├── emulator/
 │   ├── index.html              # Emulator (Web Serial) + driving simulation
-│   └── sim.py                  # Wires the firmware modules for the simulation
+│   ├── sim.py                  # Wires the firmware modules for the simulation
+│   └── physics.js              # Car physics: grip, slides, drive layouts
 ├── micropython/
 │   ├── app/
 │   │   ├── rc_main.py          # Main firmware (TX + RX logic)
@@ -112,6 +113,10 @@ esp32/
   inside MicroPython compiled to WebAssembly: keyboard or gamepad replace the
   remote's sticks, the drawn car follows the computed ESC/servo pulses.
   **Connect** shows a real transmitter over USB (Web Serial, Chrome/Edge).
+  `emulator/physics.js` moves the car with tyre grip: slip angles, friction
+  limit, weight transfer and the drive layout (4WD, RWD, FWD), so throttle or
+  braking in a corner makes it slide. Surface and zoom are selectable; the
+  car's mass, CG height and top speed are estimates to tune against the real car.
 - **GitHub Pages:** every push to `main` publishes the simulation
   (`.github/workflows/esp32.yml`). Enable it once under *Settings → Pages →
   Source: GitHub Actions*.

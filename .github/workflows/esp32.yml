@@ -55,6 +55,9 @@ jobs:
             echo "ok $f"
           done
 
+      - name: Simulation physics tests
+        run: node tests/test_physics.mjs
+
       - name: Checks inside MicroPython (WebAssembly)
         run: |
           mkdir -p /tmp/mp && cd /tmp/mp
