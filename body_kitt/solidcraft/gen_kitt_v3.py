@@ -103,6 +103,7 @@ def stages():
         ]
     out["4_arches"] = c
     out["5_openings"] = openings()
+    out["6_mounts"] = mounts()
     return out
 
 
@@ -128,6 +129,54 @@ def openings():
                 c.append({"command": "sketch.circle.center", "params": {"center": [round(x, 3), round(-(225 + y), 3)], "diameter": 3}})
     c += [{"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"distance": 45, "operation": "cut", "name": "SpeakerGrille"}}]
+    return c
+
+
+# --- stage 6: openings for the shock towers and mounts for the stock groove and clip (2026-12-19) ---
+# Measured at x=0 in this frame (stock body frame; assembly = x+4.5, z-63.1).
+STOCK_REAR_OUT = [[246, 128.03], [250, 125.8], [255, 122.92], [260, 119.98], [265, 117.0], [268, 115.2], [269.9, 114.1]]
+STOCK_REAR_IN = [[246, 126.32], [250, 124.14], [255, 121.31], [260, 118.42], [265, 115.5], [268, 113.74], [269.9, 112.6]]
+V3_REAR_IN = [[246, 117.09], [250, 116.17], [255, 115.01], [260, 113.82], [265, 112.6], [268, 111.84], [269.9, 111.35]]
+
+
+def top_rect(name, x0, x1, y0, y1, depth):
+    """Cut a rectangle straight down through the top skin (sketch plane z=160, u=x, v=-y)."""
+    pts = [[x0, -y0], [x1, -y0], [x1, -y1], [x0, -y1]]
+    return [
+        {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 160], "x_dir": [1, 0, 0], "y_dir": [0, -1, 0]}, "name": name + "Sketch"}},
+        {"command": "sketch.line", "params": {"points": pts, "closed": True}},
+        {"command": "sketch.finish", "params": {}},
+        {"command": "solid.extrude", "params": {"distance": depth, "operation": "cut", "name": name}},
+    ]
+
+
+def side_profile(name, poly, x0, x1, op):
+    """Extrude a YZ profile (points [y, z]) from x0 to x1."""
+    return [
+        {"command": "sketch.create", "params": {"plane": "YZ", "offset": x0, "name": name + "Sketch"}},
+        {"command": "sketch.line", "params": {"points": [[round(y, 2), round(z, 2)] for y, z in poly], "closed": True}},
+        {"command": "sketch.finish", "params": {}},
+        {"command": "solid.extrude", "params": {"distance": x1 - x0, "operation": op, "name": name}},
+    ]
+
+
+def mounts():
+    c = []
+    # front: shocks y -19..-1 (x +-50), tower y -15..3, groove block front y 3.3..6.9 -> one opening
+    c += top_rect("ShockOpeningFront", -52, 52, -22, 7.1, 80)
+    # tongue into the bodygroove slot: thin the hood from below over x +-17.5, y 7.1..17
+    # (lower jaw top runs (7.4,103.9)->(16.1,105.5); keep 0.4 mm clearance)
+    k = (105.5 - 103.9) / (16.1 - 7.4)
+    zl = lambda y: 103.9 + 0.4 + k * (y - 7.4)
+    c += side_profile("GrooveTongue", [[6.0, 95], [17.0, 95], [17.0, zl(17.0)], [6.0, zl(6.0)]], -17.5, 17.5, "cut")
+    # rear: shocks y 277..295 (x +-45), tower y 273..291
+    c += top_rect("ShockOpeningRear", -50, 50, 271.5, 298, 80)
+    # clip: a 16 mm wide hump that carries a copy of the stock skin edge (y 246..269.9),
+    # then a slot below it for the clip body (x +-4 -> +-4.8)
+    hump = STOCK_REAR_OUT + [[y, z - 0.4] for y, z in reversed(V3_REAR_IN)]
+    c += side_profile("ClipHump", hump, -8, 8, "join")
+    slot = [[248, 95], [273, 95], [273, 112.6], [269.9, 112.6]] + [p for p in reversed(STOCK_REAR_IN) if p[0] >= 248 and p[0] < 269.9] + [[248, 125.1]]
+    c += side_profile("ClipSlot", slot, -4.8, 4.8, "cut")
     return c
 
 
