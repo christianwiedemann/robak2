@@ -87,15 +87,60 @@ esp32/
 ├── scripts/
 │   └── robak.py                # Board management tool
 ├── emulator/
-│   └── index.html              # Browser-based RC emulator (Web Serial API)
+│   ├── index.html              # Emulator (Web Serial) + driving simulation
+│   └── sim.py                  # Wires the firmware modules for the simulation
 ├── micropython/
 │   ├── app/
 │   │   ├── rc_main.py          # Main firmware (TX + RX logic)
+│   │   ├── protocol.py         # ESP-NOW wire format, identical on every board
+│   │   ├── drive.py            # Throttle ramp + steering model (runs on the car)
+│   │   ├── inputs.py           # Remote: sticks, switch, button gestures, mapping
+│   │   ├── dispatch.py         # Car: routes packets by sender and type
+│   │   ├── bus.py              # Car: hands remote states/events to consumers
+│   │   ├── arbiter.py          # Car: picks whose drive command applies (failsafe first)
 │   │   └── config.py           # All tunables (MACs, pins, PWM)
 │   └── board_backup/
 │       └── rc_main.py          # Original Bambu factory firmware
+├── tests/                      # Host tests: python3 tests/test_<name>.py
 └── openspec/                   # Project specifications
 ```
+
+## Simulation and CI
+
+- **Driving simulation:** `./robak.sh emulator` opens `emulator/` in the
+  browser. **Simulate** runs the real firmware modules (`micropython/app/`)
+  inside MicroPython compiled to WebAssembly: keyboard or gamepad replace the
+  remote's sticks, the drawn car follows the computed ESC/servo pulses.
+  **Connect** shows a real transmitter over USB (Web Serial, Chrome/Edge).
+- **GitHub Pages:** every push to `main` publishes the simulation
+  (`.github/workflows/esp32.yml`). Enable it once under *Settings → Pages →
+  Source: GitHub Actions*.
+- **CI checks** on every push and pull request: the host tests, an
+  `mpy-cross` compile of every module, and `tests/mp_checks.py` inside real
+  MicroPython.
+
+## How a Control Packet Flows
+
+The remote sends only the driver's **intent** (-1000..+1000 per axis) in a
+16-byte control packet (type `C`, see `protocol.py`). The car turns intent into
+pulses with `drive.py` (ramp, 50 % hold, kickstart, reverse limit, trim). That
+way every command source, including autonomous driving later, goes through the
+same logic.
+
+```
+Remote                         Car
+inputs ─► mapping ─► packet C ──ESP-NOW──► dispatch ─► arbiter ─► DriveModel ─► ESC / servo
+(config.py tables)                                  └─► bus ─► lights, logged events
+```
+
+To add a control, describe the input in `INPUTS` in `config.py` and map it in
+`AXES`, `STATES` or `EVENTS`; on the car, subscribe a consumer with
+`bus.on_state(...)` or `bus.on_event(...)`. The remote also prints
+`@light=<mode>,event=<name>` lines that the emulator shows.
+
+The car still accepts the old 6-byte packet, so boards can be updated one at a
+time. The emulator keeps working: the remote runs a local preview of the drive
+model and prints the expected pulse widths (`>esc_us,srv_us`).
 
 ## Hardware
 

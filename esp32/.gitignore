@@ -18,3 +18,6 @@ dependencies.lock
 # macOS
 .DS_Store
 .cache
+
+# MicroPython WebAssembly, downloaded by CI for the simulation page
+emulator/vendor/
