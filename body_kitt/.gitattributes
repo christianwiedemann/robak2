@@ -1,0 +1,4 @@
+out/*.3mf binary
+out/*.stl binary
+out/*.step binary
+out/*.sc binary
