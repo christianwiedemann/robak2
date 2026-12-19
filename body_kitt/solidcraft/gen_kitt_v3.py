@@ -104,6 +104,7 @@ def stages():
     out["4_arches"] = c
     out["5_openings"] = openings()
     out["6_mounts"] = mounts()
+    out["7_front_end"] = front_end()
     return out
 
 
@@ -178,6 +179,20 @@ def mounts():
     slot = [[248, 95], [273, 95], [273, 112.6], [269.9, 112.6]] + [p for p in reversed(STOCK_REAR_IN) if p[0] >= 248 and p[0] < 269.9] + [[248, 125.1]]
     c += side_profile("ClipSlot", slot, -4.8, 4.8, "cut")
     return c
+
+
+def front_end():
+    """Christian 2026-12-19: the body ends at the LED bar on the front shock tower.
+    Cut away everything ahead of y = FRONT_END (opening front edge is y -22)."""
+    return [
+        {"command": "sketch.create", "params": {"plane": {"origin": [0, FRONT_END, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "FrontEndSketch"}},
+        {"command": "sketch.line", "params": {"points": [[-100, 20], [100, 20], [100, 160], [-100, 160]], "closed": True}},
+        {"command": "sketch.finish", "params": {}},
+        {"command": "solid.extrude", "params": {"distance": 40, "operation": "cut", "name": "FrontEnd"}},
+    ]
+
+
+FRONT_END = -21.0
 
 
 def main():
