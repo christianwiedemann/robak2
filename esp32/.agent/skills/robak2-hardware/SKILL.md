@@ -86,8 +86,12 @@ Battery 3 ──► CyberBrick Transmitter Shield ──► ESP32-C3 Core Board
 
 | GPIO | Label | Physical control | Used for |
 |:---|:---|:---|:---|
-| GPIO4 | R2 | Joystick — axis 1 | Steering |
-| GPIO5 | R3 | Joystick — axis 2 | Throttle |
+| GPIO2 | L3 | Left stick up/down | Throttle (forward, brake, reverse) |
+| GPIO4 | R2 | Right stick left/right (per X12 pinout) | Steering |
+
+Note: on this remote GPIO5 moved with the left stick, so the cabling may not
+match the X12 pinout. Set `ADC_DEBUG = True` in `config.py` to print all six
+ADC values and check.
 
 ## Board MAC Addresses
 

@@ -2,7 +2,7 @@
 robak.py — Robak2 board management tool.
 
 Usage (via wrapper):
-    ./robak.sh deploy       Deploy rc_main.py, protocol.py, drive.py + config.py to the board
+    ./robak.sh deploy       Deploy all firmware modules + config.py to the board
     ./robak.sh monitor      Stream live serial output (Ctrl+C to stop)
     ./robak.sh mac          Read the board's MAC address
     ./robak.sh restore      Restore original factory rc_main.py
@@ -23,6 +23,10 @@ FILES_TO_DEPLOY = [
     ("micropython/app/rc_main.py", "/app/rc_main.py"),
     ("micropython/app/protocol.py", "/app/protocol.py"),  # wire format, same on every board
     ("micropython/app/drive.py",   "/app/drive.py"),     # throttle ramp + steering, used by the car
+    ("micropython/app/inputs.py",  "/app/inputs.py"),    # remote: inputs, gestures, mapping
+    ("micropython/app/dispatch.py", "/app/dispatch.py"), # car: packet routing
+    ("micropython/app/bus.py",     "/app/bus.py"),       # car: states/events to consumers
+    ("micropython/app/arbiter.py", "/app/arbiter.py"),   # car: command priority
     ("micropython/app/config.py",  "/config.py"),
 ]
 
@@ -255,7 +259,7 @@ def usage():
     print("Usage: robak.sh <command>")
     print()
     print("Commands:")
-    print("  deploy    Deploy rc_main.py, protocol.py, drive.py + config.py to the board")
+    print("  deploy    Deploy all firmware modules + config.py to the board")
     print("  monitor   Stream live serial output (Ctrl+C to stop)")
     print("  mac       Read the board's MAC address")
     print("  restore   Restore original factory firmware")

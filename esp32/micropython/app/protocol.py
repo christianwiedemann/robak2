@@ -68,6 +68,14 @@ EVT_HORN        = 1
 EVT_TURBO       = 2
 EVT_KITT_STATUS = 3
 
+# Names used in the mapping tables (config.py) and by consumers on the car.
+EVENT_IDS = {
+    "horn":        EVT_HORN,
+    "turbo":       EVT_TURBO,
+    "kitt_status": EVT_KITT_STATUS,
+}
+EVENT_NAMES = {event_id: name for name, event_id in EVENT_IDS.items()}
+
 # ── Legacy packet (version 1, before this file existed) ──────────────────────
 # esc_us(u16) servo_us(u16) buttons(u8) seq(u8). Still accepted by the car so
 # that a remote with old firmware keeps working during the switch-over.

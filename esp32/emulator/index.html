@@ -255,6 +255,14 @@
         <span class="label">Servo</span>
         <span class="value servo" id="servoValue">1500 µs</span>
       </div>
+      <div class="row">
+        <span class="label">Light mode</span>
+        <span class="value" id="lightValue">–</span>
+      </div>
+      <div class="row">
+        <span class="label">Last event</span>
+        <span class="value" id="eventValue">–</span>
+      </div>
     </div>
 
     <div class="bars">
@@ -306,6 +314,9 @@
     const statusText = document.getElementById('statusText');
     const escValue = document.getElementById('escValue');
     const servoValue = document.getElementById('servoValue');
+    const lightValue = document.getElementById('lightValue');
+    const eventValue = document.getElementById('eventValue');
+    const LIGHT_MODES = ['off', 'drive', 'KITT'];
     const steerBar = document.getElementById('steerBar');
     const throttleBar = document.getElementById('throttleBar');
     const helpText = document.getElementById('helpText');
@@ -397,6 +408,17 @@
                 srvUs = parseInt(parts[1], 10);
                 if (!isNaN(escUs) && !isNaN(srvUs)) {
                   updateTelemetry();
+                }
+              }
+            } else if (trimmed.startsWith('@')) {
+              // Remote state line: "@light=1,event=horn" (event is optional).
+              // textContent (not innerHTML) so serial text can never inject markup.
+              for (const pair of trimmed.substring(1).split(',')) {
+                const [key, val] = pair.split('=');
+                if (key === 'light') {
+                  lightValue.textContent = LIGHT_MODES[parseInt(val, 10)] ?? val;
+                } else if (key === 'event' && val) {
+                  eventValue.textContent = val + ' (' + new Date().toLocaleTimeString() + ')';
                 }
               }
             }

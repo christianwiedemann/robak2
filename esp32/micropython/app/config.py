@@ -33,6 +33,21 @@ THROTTLE_ADC = 2  # Left stick up/down: forward, brake, reverse
 STEERING_ADC  = 4  # Right stick left/right (if the direction is reversed, flip the sign in rc_main.py)
 ADC_DEBUG     = False  # True: remote prints all six raw ADC values twice a second
 
+# ── Remote inputs and mapping ─────────────────────────────────────────────────
+# Adding a control = one entry in INPUTS + one line in AXES, STATES or EVENTS.
+# Input names are the labels printed on the transmitter shield.
+INPUTS = {
+    "L3": {"kind": "axis",    "gpio": THROTTLE_ADC, "invert": True},  # throttle stick
+    "R2": {"kind": "axis",    "gpio": STEERING_ADC, "invert": True},  # steering stick
+    "L1": {"kind": "switch3", "gpio": 0},          # 3-way switch; "edges": (low, high) to calibrate
+    "K1": {"kind": "button",  "gpio": 6, "active_low": True},
+}
+AXES   = {"throttle": "L3", "steer": "R2"}         # packet axis ← input
+STATES = {"light_mode": "L1",                      # switch position: 0 off, 1 drive, 2 KITT
+          "ptt": "K1"}                             # button held = push-to-talk
+EVENTS = {("K1", "double"): "horn",                # (input, gesture) → event name
+          ("K1", "triple"): "kitt_status"}         # gestures: click double triple long, axes: max min
+
 # ── PWM Settings ──────────────────────────────────────────────────────────────
 ESC_FREQ_HZ    = 50    # Standard 50Hz hobby RC signal
 

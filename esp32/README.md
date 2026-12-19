@@ -93,6 +93,10 @@ esp32/
 │   │   ├── rc_main.py          # Main firmware (TX + RX logic)
 │   │   ├── protocol.py         # ESP-NOW wire format, identical on every board
 │   │   ├── drive.py            # Throttle ramp + steering model (runs on the car)
+│   │   ├── inputs.py           # Remote: sticks, switch, button gestures, mapping
+│   │   ├── dispatch.py         # Car: routes packets by sender and type
+│   │   ├── bus.py              # Car: hands remote states/events to consumers
+│   │   ├── arbiter.py          # Car: picks whose drive command applies (failsafe first)
 │   │   └── config.py           # All tunables (MACs, pins, PWM)
 │   └── board_backup/
 │       └── rc_main.py          # Original Bambu factory firmware
@@ -110,8 +114,14 @@ same logic.
 
 ```
 Remote                         Car
-joystick ─► deadband ─► packet C ──ESP-NOW──► protocol.unpack ─► DriveModel ─► ESC / servo
+inputs ─► mapping ─► packet C ──ESP-NOW──► dispatch ─► arbiter ─► DriveModel ─► ESC / servo
+(config.py tables)                                  └─► bus ─► lights, logged events
 ```
+
+To add a control, describe the input in `INPUTS` in `config.py` and map it in
+`AXES`, `STATES` or `EVENTS`; on the car, subscribe a consumer with
+`bus.on_state(...)` or `bus.on_event(...)`. The remote also prints
+`@light=<mode>,event=<name>` lines that the emulator shows.
 
 The car still accepts the old 6-byte packet, so boards can be updated one at a
 time. The emulator keeps working: the remote runs a local preview of the drive
