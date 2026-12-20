@@ -1,5 +1,19 @@
 # KITT-Karosserie für den Robak 2 (SolidCraft)
 
+## Aktueller Entwurf: `codex_alt/` (gewählt am 20.12.2026)
+
+Kantiges Fastback mit Keilhaube, T-Top-Dach und Heck direkt am Clip, entworfen von Codex
+(gpt-6-astra) mit `solidcraft-cli` auf dem Server. 291 × 148 × 104 mm, 162 cm³, Wand 2,2 mm.
+Endet vorn an der LED-Leiste auf dem Dämpferturm, greift in Nut und Clip der Serie.
+Druckdatei: `codex_alt/out/kitt_alt_print.3mf`, Details in `codex_alt/NOTES.md`.
+
+![Codex-Entwurf](codex_alt/docs/kitt_alt_iso_front_left.png)
+
+Die älteren Stände (v2 in `out/`, v3 in `out_v3/`) bleiben zum Vergleich.
+
+---
+
+
 Neu aufgebaut in SolidCraft, berechnet auf dem Server über den SolidCraft-MCP.
 
 ![Ansichten](docs/kitt_solidcraft_v2.png)
