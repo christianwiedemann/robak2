@@ -27,11 +27,11 @@
    "command": "sketch.slot.center_to_center",
    "params": {
     "p0": [
-     -3,
+     -7,
      133
     ],
     "p1": [
-     3,
+     7,
      133
     ],
     "width": 12
@@ -52,11 +52,151 @@
   {
    "command": "sketch.create",
    "params": {
+    "plane": "YZ",
+    "offset": 19.5,
+    "name": "CameraRailLSketch"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      92.17,
+      111.91
+     ],
+     [
+      131.51,
+      131.62
+     ],
+     [
+      131.51,
+      143.6
+     ],
+     [
+      125.44,
+      143.6
+     ],
+     [
+      92.17,
+      129.05
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 4.5,
+    "operation": "join",
+    "name": "CameraRailL"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": -24.0,
+    "name": "CameraRailRSketch"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      92.17,
+      111.91
+     ],
+     [
+      131.51,
+      131.62
+     ],
+     [
+      131.51,
+      143.6
+     ],
+     [
+      125.44,
+      143.6
+     ],
+     [
+      92.17,
+      129.05
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 4.5,
+    "operation": "join",
+    "name": "CameraRailR"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": -22.6,
+    "name": "CameraSlotSketch"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      83.22,
+      109.67
+     ],
+     [
+      129.36,
+      132.78
+     ],
+     [
+      128.47,
+      134.57
+     ],
+     [
+      82.33,
+      111.46
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 45.2,
+    "operation": "cut",
+    "name": "CameraSlot"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
     "plane": {
      "origin": [
       0,
       0,
-      170
+      140
      ],
      "x_dir": [
       1,
@@ -65,7 +205,190 @@
      ],
      "y_dir": [
       0,
-      -1,
+      1,
+      0
+     ]
+    },
+    "name": "SpeakerSeatSketch"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -47,
+      131
+     ],
+     [
+      47,
+      131
+     ],
+     [
+      47,
+      183
+     ],
+     [
+      -47,
+      183
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 3.2,
+    "operation": "join",
+    "name": "SpeakerSeat"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      139
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "name": "SpeakerCutoutSketch"
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     -19.5,
+     157
+    ],
+    "p1": [
+     19.5,
+     157
+    ],
+    "width": 43
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 3.2,
+    "operation": "cut",
+    "name": "SpeakerCutout"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      139
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "name": "SpeakerScrewSketch"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -37.65,
+     136.9
+    ],
+    "diameter": 2.5
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -37.65,
+     177.1
+    ],
+    "diameter": 2.5
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     37.65,
+     136.9
+    ],
+    "diameter": 2.5
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     37.65,
+     177.1
+    ],
+    "diameter": 2.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 3.9,
+    "operation": "cut",
+    "name": "SpeakerScrews"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      139
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      1,
       0
      ]
     },
@@ -76,8 +399,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -34.5,
-     -152.68
+     -18.75,
+     139.68
     ],
     "diameter": 3
    }
@@ -86,8 +409,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -29.5,
-     -152.68
+     -13.75,
+     139.68
     ],
     "diameter": 3
    }
@@ -96,8 +419,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -24.5,
-     -152.68
+     -8.75,
+     139.68
     ],
     "diameter": 3
    }
@@ -106,8 +429,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -42.0,
-     -157.01
+     -3.75,
+     139.68
     ],
     "diameter": 3
    }
@@ -116,8 +439,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -37.0,
-     -157.01
+     1.25,
+     139.68
     ],
     "diameter": 3
    }
@@ -126,8 +449,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -32.0,
-     -157.01
+     6.25,
+     139.68
     ],
     "diameter": 3
    }
@@ -136,8 +459,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -27.0,
-     -157.01
+     11.25,
+     139.68
     ],
     "diameter": 3
    }
@@ -146,8 +469,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -22.0,
-     -157.01
+     16.25,
+     139.68
     ],
     "diameter": 3
    }
@@ -156,8 +479,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -17.0,
-     -157.01
+     21.25,
+     139.68
     ],
     "diameter": 3
    }
@@ -166,8 +489,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -44.5,
-     -161.34
+     -26.25,
+     144.01
     ],
     "diameter": 3
    }
@@ -176,8 +499,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -39.5,
-     -161.34
+     -21.25,
+     144.01
     ],
     "diameter": 3
    }
@@ -186,8 +509,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -34.5,
-     -161.34
+     -16.25,
+     144.01
     ],
     "diameter": 3
    }
@@ -196,8 +519,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -29.5,
-     -161.34
+     -11.25,
+     144.01
     ],
     "diameter": 3
    }
@@ -206,8 +529,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -24.5,
-     -161.34
+     -6.25,
+     144.01
     ],
     "diameter": 3
    }
@@ -216,8 +539,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -19.5,
-     -161.34
+     -1.25,
+     144.01
     ],
     "diameter": 3
    }
@@ -226,8 +549,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -14.5,
-     -161.34
+     3.75,
+     144.01
     ],
     "diameter": 3
    }
@@ -236,8 +559,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -47.0,
-     -165.67
+     8.75,
+     144.01
     ],
     "diameter": 3
    }
@@ -246,8 +569,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -42.0,
-     -165.67
+     13.75,
+     144.01
     ],
     "diameter": 3
    }
@@ -256,8 +579,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -37.0,
-     -165.67
+     18.75,
+     144.01
     ],
     "diameter": 3
    }
@@ -266,8 +589,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -32.0,
-     -165.67
+     23.75,
+     144.01
     ],
     "diameter": 3
    }
@@ -276,8 +599,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -27.0,
-     -165.67
+     28.75,
+     144.01
     ],
     "diameter": 3
    }
@@ -286,8 +609,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -22.0,
-     -165.67
+     -33.75,
+     148.34
     ],
     "diameter": 3
    }
@@ -296,8 +619,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -17.0,
-     -165.67
+     -28.75,
+     148.34
     ],
     "diameter": 3
    }
@@ -306,8 +629,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -12.0,
-     -165.67
+     -23.75,
+     148.34
     ],
     "diameter": 3
    }
@@ -316,8 +639,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -44.5,
-     -170.0
+     -18.75,
+     148.34
     ],
     "diameter": 3
    }
@@ -326,8 +649,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -39.5,
-     -170.0
+     -13.75,
+     148.34
     ],
     "diameter": 3
    }
@@ -336,8 +659,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -34.5,
-     -170.0
+     -8.75,
+     148.34
     ],
     "diameter": 3
    }
@@ -346,8 +669,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -29.5,
-     -170.0
+     -3.75,
+     148.34
     ],
     "diameter": 3
    }
@@ -356,8 +679,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -24.5,
-     -170.0
+     1.25,
+     148.34
     ],
     "diameter": 3
    }
@@ -366,8 +689,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -19.5,
-     -170.0
+     6.25,
+     148.34
     ],
     "diameter": 3
    }
@@ -376,8 +699,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -14.5,
-     -170.0
+     11.25,
+     148.34
     ],
     "diameter": 3
    }
@@ -386,8 +709,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -47.0,
-     -174.33
+     16.25,
+     148.34
     ],
     "diameter": 3
    }
@@ -396,8 +719,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -42.0,
-     -174.33
+     21.25,
+     148.34
     ],
     "diameter": 3
    }
@@ -406,8 +729,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -37.0,
-     -174.33
+     26.25,
+     148.34
     ],
     "diameter": 3
    }
@@ -416,8 +739,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -32.0,
-     -174.33
+     31.25,
+     148.34
     ],
     "diameter": 3
    }
@@ -426,8 +749,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -27.0,
-     -174.33
+     -36.25,
+     152.67
     ],
     "diameter": 3
    }
@@ -436,8 +759,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -22.0,
-     -174.33
+     -31.25,
+     152.67
     ],
     "diameter": 3
    }
@@ -446,8 +769,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -17.0,
-     -174.33
+     -26.25,
+     152.67
     ],
     "diameter": 3
    }
@@ -456,8 +779,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -12.0,
-     -174.33
+     -21.25,
+     152.67
     ],
     "diameter": 3
    }
@@ -466,8 +789,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -44.5,
-     -178.66
+     -16.25,
+     152.67
     ],
     "diameter": 3
    }
@@ -476,8 +799,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -39.5,
-     -178.66
+     -11.25,
+     152.67
     ],
     "diameter": 3
    }
@@ -486,8 +809,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -34.5,
-     -178.66
+     -6.25,
+     152.67
     ],
     "diameter": 3
    }
@@ -496,8 +819,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -29.5,
-     -178.66
+     -1.25,
+     152.67
     ],
     "diameter": 3
    }
@@ -506,8 +829,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -24.5,
-     -178.66
+     3.75,
+     152.67
     ],
     "diameter": 3
    }
@@ -516,8 +839,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -19.5,
-     -178.66
+     8.75,
+     152.67
     ],
     "diameter": 3
    }
@@ -526,8 +849,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -14.5,
-     -178.66
+     13.75,
+     152.67
     ],
     "diameter": 3
    }
@@ -536,8 +859,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -42.0,
-     -182.99
+     18.75,
+     152.67
     ],
     "diameter": 3
    }
@@ -546,8 +869,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -37.0,
-     -182.99
+     23.75,
+     152.67
     ],
     "diameter": 3
    }
@@ -556,8 +879,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -32.0,
-     -182.99
+     28.75,
+     152.67
     ],
     "diameter": 3
    }
@@ -566,8 +889,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -27.0,
-     -182.99
+     33.75,
+     152.67
     ],
     "diameter": 3
    }
@@ -576,8 +899,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -22.0,
-     -182.99
+     -33.75,
+     157.0
     ],
     "diameter": 3
    }
@@ -586,8 +909,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -17.0,
-     -182.99
+     -28.75,
+     157.0
     ],
     "diameter": 3
    }
@@ -596,8 +919,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -34.5,
-     -187.32
+     -23.75,
+     157.0
     ],
     "diameter": 3
    }
@@ -606,8 +929,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -29.5,
-     -187.32
+     -18.75,
+     157.0
     ],
     "diameter": 3
    }
@@ -616,8 +939,608 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -24.5,
-     -187.32
+     -13.75,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -8.75,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -3.75,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     1.25,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     6.25,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     11.25,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     16.25,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     21.25,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     26.25,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     31.25,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     36.25,
+     157.0
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -36.25,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -31.25,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -26.25,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -21.25,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -16.25,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -11.25,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -6.25,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -1.25,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     3.75,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     8.75,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     13.75,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     18.75,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     23.75,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     28.75,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     33.75,
+     161.33
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -33.75,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -28.75,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -23.75,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -18.75,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -13.75,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -8.75,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -3.75,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     1.25,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     6.25,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     11.25,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     16.25,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     21.25,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     26.25,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     31.25,
+     165.66
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -26.25,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -21.25,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -16.25,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -11.25,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -6.25,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -1.25,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     3.75,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     8.75,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     13.75,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     18.75,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     23.75,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     28.75,
+     169.99
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -18.75,
+     174.32
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -13.75,
+     174.32
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -8.75,
+     174.32
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -3.75,
+     174.32
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     1.25,
+     174.32
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     6.25,
+     174.32
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     11.25,
+     174.32
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     16.25,
+     174.32
+    ],
+    "diameter": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     21.25,
+     174.32
     ],
     "diameter": 3
    }
@@ -629,7 +1552,7 @@
   {
    "command": "solid.extrude",
    "params": {
-    "distance": 40,
+    "distance": 10,
     "operation": "cut",
     "name": "SpeakerGrille"
    }
