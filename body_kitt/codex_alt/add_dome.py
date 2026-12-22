@@ -82,14 +82,29 @@ def commands():
               {"command": "sketch.line", "params": {"points": web, "closed": True}},
               {"command": "sketch.finish", "params": {}},
               {"command": "solid.extrude", "params": {"distance": 2.0, "operation": "join", "name": nm}}]
-    # optional tongue under the nose's rear edge, rooted in the dome roof from y 7 to 12
-    t = DOME["optional_tongue"]
-    prof = [[t["y"][0], t["z"][0]], [12.0, t["z"][0]], [12.0, 129.2], [7.0, 129.2], [7.0, t["z"][1]], [t["y"][0], t["z"][1]]]
-    c += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": t["x"][0], "name": "NoseTongueSketch"}},
-          {"command": "sketch.line", "params": {"points": prof, "closed": True}},
-          {"command": "sketch.finish", "params": {}},
-          {"command": "solid.extrude", "params": {"distance": t["x"][1] - t["x"][0], "operation": "join", "name": "NoseTongue"}}]
-    names = outer + inner + ["GrooveTongueBackSketch", "TongueWebLSketch", "TongueWebRSketch", "NoseTongueSketch"]
+    # plug joint into the nose (assembly thread, gold.py): three tongues, 2 mm thick, y -3.5 .. edge,
+    # tip 3 mm long 0.5 mm slimmer; feet y 7..14 run deeper into the skin (only behind y 7)
+    A0, UX, UZ = (39.0, 129.6), 19 / 30.112, -23.36 / 30.112
+    F = lambda a, d: [round(A0[0] + a * UX + d * UZ, 4), round(A0[1] + a * UZ - d * UX, 4)]
+
+    def prism(nm, pts, ya, yb):
+        return [{"command": "sketch.create", "params": {"plane": {"origin": [0, yb, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": nm + "Sketch"}},
+                {"command": "sketch.line", "params": {"points": pts, "closed": True}},
+                {"command": "sketch.finish", "params": {}},
+                {"command": "solid.extrude", "params": {"distance": round(yb - ya, 4), "operation": "join", "name": nm}}]
+    tongues = []
+    for s_, t in ((1, "R"), (-1, "L")):
+        q = lambda P: [[s_ * x, z] for x, z in P]
+        prof = lambda cc: q([F(8 + cc, 2.6 + cc), F(22 - cc, 2.6 + cc), F(22 - cc, 4.6 - cc), F(8 + cc, 4.6 - cc)])
+        foot = q([F(8, 0.6), F(22, 0.6), F(22, 4.6), F(8, 4.6)])
+        tongues += [("Zunge" + t, prof(0), -0.5, 7.2), ("Zunge" + t + "Spitze", prof(0.5), -3.5, -0.4),
+                    ("Zunge" + t + "Fuss", foot, 7.0, 14.0)]
+    m = lambda cc: [[-13.5 + cc, 127.5 - cc], [13.5 - cc, 127.5 - cc], [13.5 - cc, 125.5 + cc], [-13.5 + cc, 125.5 + cc]]
+    tongues += [("ZungeM", m(0), -0.5, 7.2), ("ZungeMSpitze", m(0.5), -3.5, -0.4),
+                ("ZungeMFuss", [[-13.5, 129.8], [13.5, 129.8], [13.5, 125.5], [-13.5, 125.5]], 7.0, 14.0)]
+    for nm, pts, ya, yb in tongues:
+        c += prism(nm, pts, ya, yb)
+    names = outer + inner + ["GrooveTongueBackSketch", "TongueWebLSketch", "TongueWebRSketch"] + [t[0] + "Sketch" for t in tongues]
     c.append({"command": "browser.visibility", "params": {"visible": False, "items": names}})
     return c
 

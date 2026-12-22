@@ -45,5 +45,5 @@ Reproduktion aus diesem Ordner mit vorhandenem `solidcraft-cli`, Python 3 und Nu
 `add_dome.py dome.json` -> `add_dome.json`, run on cw on top of the openings model.
 Raised dome y 7..80 lofted from the six sections in dome.json (y 7: |x| 0/22/34/39/58, z 130.5/130.5/133.2/129.6/106.24),
 hollow underneath (2.2 mm wall, hood open), bodygroove tongue kept and hung from the dome by two 2 mm webs (x 14..16 both sides),
-optional nose tongue |x| <= 13.5, y -2.5..7, z 125.5..127.5. Checked: watertight, 161 cm3, groove 16.7 / clip 17.7 mm3,
-no overlap with schnauze_schwarz/grill_gold (min gap 0.8 mm), nose bolts x +-22.5 z 116 (r 5) free from y 4 to 24 (incl. 12 mm slide-back).
+plug joint into the nose: three 2 mm tongues (centre |x|<=13.5 z 125.5..127.5, flanks 14 mm wide 2.6..4.6 mm under the flank skin), y -3.5..7 with 3 mm slimmer tip, feet y 7..14 sunk into the skin; identical to zunge_*.step of the nose (0.4 mm play in its pockets). Checked: watertight, 161 cm3, groove 16.7 / clip 17.7 mm3,
+no overlap with schnauze_schwarz/grill_gold (min gap 0.4 mm, tongue play), nose bolts x +-22.5 z 116 (r 5) free from y 4 to 24 (incl. 12 mm slide-back).
