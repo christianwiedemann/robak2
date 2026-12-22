@@ -83,7 +83,15 @@ def commands():
             if dx * dx + y * y <= 17.5 ** 2:
                 c.append({"command": "sketch.circle.center", "params": {"center": [round(x, 3), round(157 + y, 3)], "diameter": 3}})
     c += ext("SpeakerGrille", 10, "cut")
+    # Christian 2026-12-22: no "horns" left and right of the front opening. Cut everything ahead
+    # of y 7.0 (the hood tongue for the bodygroove starts at y 7.1 and stays).
+    c += [{"command": "sketch.create", "params": {"plane": {"origin": [0, FRONT_EDGE, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "FrontTrimSketch"}},
+          {"command": "sketch.line", "params": {"points": [[-100, 20], [100, 20], [100, 170], [-100, 170]], "closed": True}}]
+    c += ext("FrontTrim", 40, "cut")
     return c
+
+
+FRONT_EDGE = 7.0
 
 
 if __name__ == "__main__":

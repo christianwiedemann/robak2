@@ -1556,6 +1556,65 @@
     "operation": "cut",
     "name": "SpeakerGrille"
    }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      7.0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "FrontTrimSketch"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -100,
+      20
+     ],
+     [
+      100,
+      20
+     ],
+     [
+      100,
+      170
+     ],
+     [
+      -100,
+      170
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 40,
+    "operation": "cut",
+    "name": "FrontTrim"
+   }
   }
  ]
 }
