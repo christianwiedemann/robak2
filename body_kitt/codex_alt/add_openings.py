@@ -2,15 +2,12 @@
 
 Run on top of kitt_alt_noopen.sc (the body as Codex built it).
 
-Camera DFR1154 (42 x 42 board, assembly thread placement): parallel under the windshield,
-26.6 deg, board centre (0, 109.6, 124), lens (0, 106, 131.1) looking out through the window.
-No hole pattern is published in text form, so the board slides into two rails (x +-19.5..24)
-hanging from the windshield, open at the front-low end, stop at the top. The microphone on the
-board hears through the open window.
+Camera DFR1154 sits on a carrier on the topdeck (assembly thread), lens about (0, 106, 131.1),
+looking out through the open window; the microphone on the board hears through it too.
 
 Speaker Visaton SC 5.9 ND: frame 90 x 50, cutout 82 x 43 oval, depth 28.5, slots 4.5 x 5.8 at
-(+-37.65, +-20.1) (read from the datasheet drawing, please check). Hangs from a flat seat ring
-(underside z 140) under the roof, centre x 0, y 157, radiates up through a 3 mm hole grille.
+(+-37.65, +-20.1) (read from the datasheet drawing, please check). Sits on the topdeck carrier
+under the roof, centre x 0, y 157, and radiates up through a 3 mm hole grille.
 """
 import json, math, sys
 
@@ -52,27 +49,8 @@ def commands():
     c += [{"command": "sketch.create", "params": {"plane": {"origin": [0, 125, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "CameraWindowSketch"}},
           {"command": "sketch.slot.center_to_center", "params": {"p0": [-7, 133], "p1": [7, 133], "width": 12}}]
     c += ext("CameraWindow", 40, "cut")
-    # camera rails: from 3 mm under the board up into the windshield skin
-    a, b = P(-21, -3), P(23, -3)
-    ykink = (142.8 - 125.11) / 0.4374 + 85
-    rail = [a, b, [b[0], 143.6], [round(ykink, 2), 143.6], [a[0], round(inner(a[0]) + 0.8, 2)]]
-    c += side("CameraRailL", rail, 19.5, 24.0, "join")
-    c += side("CameraRailR", rail, -24.0, -19.5, "join")
-    # board slot 2 mm (board 1.6), open at the low end, stop at s = 21.6
-    slot = [P(-30, -1), P(21.6, -1), P(21.6, 1), P(-30, 1)]
-    c += side("CameraSlot", slot, -22.6, 22.6, "cut")
-    # speaker seat ring: z 140 .. 143.2, x +-47, y 131..183
-    c += [top_plane(140, "SpeakerSeatSketch"),
-          {"command": "sketch.line", "params": {"points": [[-47, 131], [47, 131], [47, 183], [-47, 183]], "closed": True}}]
-    c += ext("SpeakerSeat", 3.2, "join")
-    c += [top_plane(139, "SpeakerCutoutSketch"),
-          {"command": "sketch.slot.center_to_center", "params": {"p0": [-19.5, 157], "p1": [19.5, 157], "width": 43}}]
-    c += ext("SpeakerCutout", 3.2, "cut")
-    c += [top_plane(139, "SpeakerScrewSketch")]
-    for sx in (-37.65, 37.65):
-        for sy in (-20.1, 20.1):
-            c.append({"command": "sketch.circle.center", "params": {"center": [sx, 157 + sy], "diameter": 2.5}})
-    c += ext("SpeakerScrews", 3.9, "cut")
+    # Christian 2026-12-22: all electronics stay in the car (carrier on the topdeck, assembly
+    # thread), so the body only gets openings: no camera rails, no speaker seat or screw holes.
     # grille: 3 mm holes inside the cutout (stadium half-length 19.5, radius 19.5)
     c += [top_plane(139, "SpeakerGrilleSketch")]
     for j in range(-5, 6):
