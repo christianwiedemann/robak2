@@ -88,6 +88,12 @@ def commands():
     c += [{"command": "sketch.create", "params": {"plane": {"origin": [0, FRONT_EDGE, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "FrontTrimSketch"}},
           {"command": "sketch.line", "params": {"points": [[-100, 20], [100, 20], [100, 170], [-100, 170]], "closed": True}}]
     c += ext("FrontTrim", 40, "cut")
+    # rear: 1.5 mm to the sensor-pocket covers of the rear Y tower (covers end at y 270.65);
+    # the clip strip (x +-8) keeps its edge at y 269.9
+    c += [{"command": "sketch.create", "params": {"plane": {"origin": [0, 300, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "RearTrimSketch"}},
+          {"command": "sketch.line", "params": {"points": [[10, 20], [100, 20], [100, 170], [10, 170]], "closed": True}},
+          {"command": "sketch.line", "params": {"points": [[-100, 20], [-10, 20], [-10, 170], [-100, 170]], "closed": True}}]
+    c += ext("RearTrim", 300 - 269.15, "cut")
     return c
 
 

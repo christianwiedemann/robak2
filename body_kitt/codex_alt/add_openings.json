@@ -1615,6 +1615,89 @@
     "operation": "cut",
     "name": "FrontTrim"
    }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      300,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "RearTrimSketch"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      10,
+      20
+     ],
+     [
+      100,
+      20
+     ],
+     [
+      100,
+      170
+     ],
+     [
+      10,
+      170
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -100,
+      20
+     ],
+     [
+      -10,
+      20
+     ],
+     [
+      -10,
+      170
+     ],
+     [
+      -100,
+      170
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 30.850000000000023,
+    "operation": "cut",
+    "name": "RearTrim"
+   }
   }
  ]
 }
