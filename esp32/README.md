@@ -63,7 +63,29 @@ All tunables live in [`micropython/app/config.py`](micropython/app/config.py):
 | `./robak.sh mac` | Print board MAC address |
 | `./robak.sh restore` | Restore original Bambu firmware from backup |
 | `./robak.sh rescue` | Emergency restore (breaks crash loops) |
+| `./robak.sh sensors` | Show the distance sensors live (stores nothing on the board) |
 | `./robak.sh emulator` | Open RC emulator in browser |
+
+## Distance sensors (VL53L1X, bench test)
+
+The car's free servo ports S3 and S4 become an I2C bus for the TCA9548A
+multiplexer, which connects up to four VL53L1X. The firmware does not use the
+sensors for braking yet; `./robak.sh sensors` only shows their distances.
+
+| TCA9548A | Goes to |
+|:---|:---|
+| VIN | 3.3 V (see warning) |
+| GND | GND of S3 or S4, and GND of the 3.3 V supply |
+| SDA | signal pin of S3 (GPIO 1) |
+| SCL | signal pin of S4 (GPIO 0) |
+| SD0/SC0 … SD3/SC3 | SDA/SCL of front left, front right, rear left, rear right |
+
+Each sensor also needs 3.3 V and GND.
+
+> [!WARNING]
+> Do not use the supply pin of the servo ports unless a multimeter shows 3.3 V
+> on it. It is probably 5 V, which the module's pull-up resistors would pass on
+> to the ESP32-C3 pins (3.3 V only). Use a 3.3 V regulator instead.
 
 ## Board Recovery
 
@@ -98,7 +120,10 @@ esp32/
 │   │   ├── dispatch.py         # Car: routes packets by sender and type
 │   │   ├── bus.py              # Car: hands remote states/events to consumers
 │   │   ├── arbiter.py          # Car: picks whose drive command applies (failsafe first)
+│   │   ├── vl53l1x.py          # Distance sensor + I2C multiplexer driver
 │   │   └── config.py           # All tunables (MACs, pins, PWM)
+│   ├── tools/
+│   │   └── sensor_test.py      # Bench test, run with ./robak.sh sensors
 │   └── board_backup/
 │       └── rc_main.py          # Original Bambu factory firmware
 ├── tests/                      # Host tests: python3 tests/test_<name>.py

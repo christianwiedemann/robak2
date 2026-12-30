@@ -35,4 +35,8 @@ for _ in range(30):
     out = s.step(20)
 assert out.split(",")[3] == "failsafe", out
 
+# the sensor driver loads and its settings table fills registers 0x2D..0x87
+import vl53l1x
+assert len(vl53l1x._DEFAULT_CONFIG) == 0x87 - 0x2D + 1
+
 print("MicroPython checks passed")

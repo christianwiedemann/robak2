@@ -19,8 +19,8 @@ FIRST-TIME SETUP
 
 WIRING (Receiver/Car board)
 ----------------------------
-  ESC signal → Servo port S1 (GPIO 2)
-  Steering   → Servo port S2 (GPIO 3)
+  ESC signal → Servo port S2 (GPIO 2)
+  Steering   → Servo port S1 (GPIO 3)
 """
 
 import machine
