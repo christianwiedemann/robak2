@@ -7,15 +7,21 @@ Usage (via wrapper):
     ./robak.sh mac          Read the board's MAC address
     ./robak.sh restore      Restore original factory rc_main.py
     ./robak.sh rescue       Emergency restore (breaks crash loops)
+    ./robak.sh sensors      Show the distance sensors live (stores nothing on the board)
     ./robak.sh emulator     Open the RC emulator in browser
+
+The board's serial port is found automatically (Linux and macOS). To force one:
+    ROBAK_PORT=/dev/cu.usbmodem1101 ./robak.sh monitor
 """
 
 import serial
+from serial.tools import list_ports
 import time
 import sys
 import os
 
-PORT  = "/dev/ttyACM0"
+DEFAULT_PORT = "/dev/ttyACM0"
+ESPRESSIF_USB_VID = 0x303A  # USB vendor id of the ESP32-C3's built-in USB port
 BAUD  = 115200
 CHUNK = 64
 
@@ -30,14 +36,30 @@ FILES_TO_DEPLOY = [
     ("micropython/app/config.py",  "/config.py"),
 ]
 
+# Sent in this order and run from RAM: the test uses the driver's classes.
+SENSOR_TEST_FILES = ["micropython/app/vl53l1x.py", "micropython/tools/sensor_test.py"]
+
 RESTORE_FILE = ("micropython/board_backup/rc_main.py", "/app/rc_main.py")
 
 
 # ─── Serial helpers ───────────────────────────────────────────────────────────
 
-def open_serial():
+def find_port():
+    """
+    Returns the serial port of the connected board: ROBAK_PORT if set, else the
+    first Espressif USB device, else the usual Linux name.
+    """
+    if os.environ.get("ROBAK_PORT"):
+        return os.environ["ROBAK_PORT"]
+    ports = sorted(p.device for p in list_ports.comports() if p.vid == ESPRESSIF_USB_VID)
+    if len(ports) > 1:
+        print(f"⚠️  Several boards connected, using the first of: {', '.join(ports)}")
+    return ports[0] if ports else DEFAULT_PORT
+
+
+def open_serial(port):
     try:
-        return serial.Serial(PORT, BAUD, timeout=0.2)
+        return serial.Serial(port, BAUD, timeout=0.2)
     except serial.SerialException as e:
         print(f"❌ {e}")
         sys.exit(1)
@@ -116,7 +138,7 @@ def cmd_monitor(s):
     s.read_all()
     s.write(b"\x04")   # Ctrl+D: soft reset
     time.sleep(0.5)
-    print(f"📺 Live monitor on {PORT} — Ctrl+C to stop\n")
+    print(f"📺 Live monitor on {s.port} — Ctrl+C to stop\n")
     try:
         buf = b""
         while True:
@@ -130,6 +152,38 @@ def cmd_monitor(s):
                         print(decoded)
     except KeyboardInterrupt:
         print("\nMonitor stopped.")
+
+
+def cmd_sensors(s):
+    """
+    Runs the distance sensor test from the board's RAM and shows its output.
+    The driving program is stopped while it runs; replugging brings it back.
+    """
+    source = b"\n".join(open(path, "rb").read() for path in SENSOR_TEST_FILES)
+    # Small pieces with short pauses: the board has only a tiny receive buffer.
+    for i in range(0, len(source), CHUNK):
+        s.write(source[i:i+CHUNK])
+        time.sleep(0.01)
+    s.write(b"\x04")  # Ctrl+D in the raw REPL: compile and run what was sent
+    print("📏 Distance sensors — Ctrl+C to stop\n")
+    try:
+        buf = b""
+        while True:
+            buf += s.read(256)
+            # The raw REPL marks the end of the program's output with 0x04,
+            # followed by the error text (empty if all went well).
+            done = buf.count(b"\x04") >= 2
+            *lines, buf = buf.split(b"\n") if not done else buf.split(b"\n") + [b""]
+            for line in lines:
+                text = line.replace(b"\x04", b"").decode(errors="replace").strip()
+                text = text.removeprefix("OK").strip("> ")
+                if text:
+                    print(text)
+            if done:
+                break
+    except KeyboardInterrupt:
+        s.write(b"\x03")  # stop the test on the board as well
+    print("\nTest stopped. Unplug and replug the board to drive again.")
 
 
 def cmd_mac(s):
@@ -250,6 +304,7 @@ SERIAL_COMMANDS = {
     "mac":     cmd_mac,
     "restore": cmd_restore,
     "rescue":  cmd_rescue,
+    "sensors": cmd_sensors,
 }
 
 ALL_COMMANDS = list(SERIAL_COMMANDS.keys()) + ["emulator", "test"]
@@ -263,6 +318,7 @@ def usage():
     print("  mac       Read the board's MAC address")
     print("  restore   Restore original factory firmware")
     print("  rescue    Emergency restore (breaks crash loops)")
+    print("  sensors   Show the distance sensors live")
     print("  emulator  Open the RC emulator in browser")
     print("  test      Run tests")
     sys.exit(1)
@@ -282,8 +338,9 @@ def main():
         cmd_test()
         return
 
-    print(f"Opening {PORT}...")
-    s = open_serial()
+    port = find_port()
+    print(f"Opening {port}...")
+    s = open_serial(port)
     enter_repl(s)
     SERIAL_COMMANDS[cmd](s)
     s.close()

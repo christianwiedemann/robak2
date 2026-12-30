@@ -47,7 +47,12 @@ The Bambu Lab CyberBrick is a modular ESP32-C3-based electronics platform with s
 
 | Port | Connector | Notes |
 |:---|:---|:---|
-| S1–S4 | 3-pin SH1.0 | Pin 1: signal, Pin 2: 3.3V, Pin 3: GND |
+| S1–S4 | 3-pin | **S1 = GPIO3, S2 = GPIO2, S3 = GPIO1, S4 = GPIO0**. Signal, supply, GND |
+
+> [!WARNING]
+> The supply pin is probably **5 V**, not 3.3 V: Bambu's manual says the ports are for "universal 5V servo motors".
+> It has not been measured on this car. Never feed an I2C module from it unless a multimeter shows 3.3 V:
+> its pull-up resistors would put that voltage on the ESP32-C3 pins, which only tolerate 3.3 V.
 
 Standard servo PWM: 500µs–2500µs pulse width at 50Hz.
 
